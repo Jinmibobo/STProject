@@ -128,3 +128,23 @@ describe("Latency sampling [PR1] (indicative only: in-process, no network)", () 
     expect(s.p95).toBeLessThan(50);
   });
 });
+
+describe("Diagnostics endpoint (only when enabled)", () => {
+  const { createApp } = require("../../app");
+  afterEach(() => { delete process.env.METRICS_ENABLED; });
+
+  it("is absent by default (404)", async () => {
+    const res = await request(createApp()).get("/__diagnostics/metrics");
+    expect(res.status).toBe(404);
+  });
+
+  it("exposes counters and latency summaries when METRICS_ENABLED=true", async () => {
+    process.env.METRICS_ENABLED = "true";
+    const app = createApp();
+    await request(app).get("/");
+    const res = await request(app).get("/__diagnostics/metrics");
+    expect(res.status).toBe(200);
+    expect(res.body.counters["route.GET /"]).toBe(1);
+    expect(res.body.latency["GET /"].count).toBe(1);
+  });
+});

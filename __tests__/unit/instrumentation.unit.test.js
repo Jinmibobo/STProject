@@ -42,6 +42,30 @@ describe("logger", () => {
   });
 });
 
+describe("logger output", () => {
+  const fs = require("fs"); const os = require("os"); const path = require("path");
+  afterEach(() => { delete process.env.LOG_FILE; delete process.env.LOG_LEVEL; });
+
+  it("writes JSON lines to LOG_FILE at or above LOG_LEVEL only", () => {
+    const file = path.join(os.tmpdir(), `st-log-${process.pid}-${Date.now()}.jsonl`);
+    process.env.LOG_FILE = file; process.env.LOG_LEVEL = "warn";
+    logger.info("dropped.event");
+    logger.warn("kept.event", { n: 1 });
+    logger.error("kept.too");
+    const lines = fs.readFileSync(file, "utf8").trim().split("\n").map(JSON.parse);
+    expect(lines.map((l) => l.event)).toEqual(["kept.event", "kept.too"]);
+    fs.unlinkSync(file);
+  });
+
+  it("writes to stderr when no LOG_FILE is set", () => {
+    process.env.LOG_LEVEL = "debug";
+    const spy = jest.spyOn(process.stderr, "write").mockImplementation(() => true);
+    logger.debug("to.stderr");
+    expect(JSON.parse(spy.mock.calls[0][0]).event).toBe("to.stderr");
+    spy.mockRestore();
+  });
+});
+
 describe("audit trail", () => {
   it("timestamps events, counts them and filters by type", () => {
     audit.record("order.created", { orderId: "1" });

@@ -1,0 +1,34 @@
+# Defect Log
+
+**Status key.** **Confirmed** means a test reproduces the defect in the
+unit/component suite. **Predicted** means it is inferred from code review and
+the Mongoose 6 source, with an integration test written but not yet run
+against MongoDB. **Test asset** means the defect is in the supplied tests or
+tools, not the product.
+
+Each product defect has a test that asserts the *required* behaviour and is
+marked `it.failing`. When the defect is fixed, that test starts failing as a
+signal to remove the marker.
+
+| ID | Requirement | Severity | Status | Symptom | Root cause (file) | Test |
+|---|---|---|---|---|---|---|
+| D1 | SR6 | High | Confirmed | `POST /register`, `GET /me` and `GET /users` return the bcrypt password hash | Raw Mongoose document is serialised (`users.js`); no `toJSON` transform or `select('-password')` | `users`: "never returns the password hash"; `instrumentation`: INV-1 |
+| D2 | FR7, RR1 | Medium | Confirmed | `GET /user/:id` returns the *first* user whatever id is asked for, and never 404 | Queries `{ user: userID }`, which is not a User field, so strictQuery drops it and the filter becomes `{}` (`users.js`) | `users`: "returns the requested user" |
+| D3 | FR2, DR1 | Low | Confirmed | Registering `ALICE@test.com` when `alice@test.com` exists gives 400, not 409 | The existence check uses the raw email, but the schema lower-cases on save, so the unique index fires instead | `users`: "differing only in case" |
+| D4 | SR5 | High | Confirmed | `PUT /me {password}` stores the new password in plain text, and the user can no longer log in | Body passed straight to `findByIdAndUpdate`, with no hashing (`users.js`) | `users`: "stores a changed password as a hash" |
+| D5 | RR3 | High | Confirmed | `POST /login` without a password never answers. Per the Mongoose 6 source the exception is re-emitted at process level (crash or DoS risk) | `bcrypt.compareSync(undefined, …)` throws inside the `exec` callback, outside the `try` (`users.js`) | `users`: "login with no password" |
+| D6 | RR4 | Medium | Confirmed | If the user lookup in the auth middleware fails, the request hangs, with an unhandled rejection | `User.findOne(...).then(ok)` has no rejection handler (`auth.js`) | `auth` (unit) and `robustness` |
+| D7 | SR1 | Low | Confirmed | `Authorization: ""` or `"Bearer "` gives 403 (invalid) rather than 401 (missing) | `token == null` is false for `""` (`auth.js`) | `auth`: "401 when empty header" |
+| D8 | FR2 | Medium | Confirmed | `PUT /me {email: "broken"}` is accepted | Update runs without `runValidators` (`users.js`) | `users`: "malformed email" |
+| D9 | RR1 | Low | Confirmed | `DELETE /user/<missing id>` gives 400, not 404 | `userFound.role` on `null` throws (`users.js`) | `users`: "deleting a user that does not exist" |
+| D10 | RR1 | Low | Confirmed | `PUT /order` and `DELETE /order/:id` on a missing order give 400, not 404 | `orderFound.user` is read before the null check (`orders.js`) | `orders` ×2 |
+| D11 | RR5 | Medium | Confirmed | `PUT /order {type: "Box3"}` is stored | Update without `runValidators` bypasses the enum (`orders.js`) | `orders`; integration re-check |
+| D12 | SR9 | High | Confirmed | The owner can reassign an order to another user (`{user: <id>}`) or orphan it | Whole body passed to `findByIdAndUpdate` (mass assignment) (`orders.js`) | `orders`: "cannot reassign" |
+| D13 | QR1 | Low | Confirmed | Malformed JSON gets an HTML error page | No JSON error handler after `express.json()` (`app.js`) | `robustness` |
+| D14 | QR1 | Low | Confirmed | A missing token gets plain-text `Unauthorized` rather than JSON | `res.sendStatus(401)` (`auth.js`) | `instrumentation`: INV-3 |
+| D15 | SR8 | High | Predicted | `POST /login {email: {"$ne": null}, password: <any user's password>}` logs in as the first user | Unvalidated body value used as a query filter (`users.js`) | `integration` |
+| D16 | DR3 | Medium | Predicted | Deleting a user leaves their orders behind | No cascade (`users.js`). See ambiguity A2 | `integration` |
+| D17 | QR4 | Low | Confirmed | Second `GET /user/:userID` handler (lines 220–234) can never run | Duplicate route registration (`users.js`). Found from the coverage report | coverage report |
+| D18 | (test asset) | Medium | Confirmed | Supplied system tests pass vacuously: their only `expect` sits inside `.catch()`, so a 2xx response asserts nothing. E.g. "should hit admin user error" passes *because of* D2. There is also a placeholder `expect(true).toEqual(true)` | Missing `expect.assertions(n)` or `rejects` (`__tests__/api/*`) | `users`: "baseline test … actually asserts something" |
+| D19 | (test asset) | Medium | Confirmed by review | The Artillery profile calls `/users/register`, `/users/login` and `/orders`, none of which exist, so performance runs measure 404s | Stale URLs (`performance-test.yml`) | review; to fix under LO3 |
+| A1 | SR7 | (open) | Ambiguity | Anyone can self-register with `role: "Admin"` | Requirement unclear. The supplied setup depends on it | `users`: "self-register as Admin" |

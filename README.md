@@ -13,6 +13,30 @@ For testing purposes, we utilize `Jest` for Unit & Integration Tests. Although a
 
 In addition, for performance testing and metrics reporting, we utilize [`Artillery`](https://www.artillery.io/).
 
+## Testing Portfolio (Software Testing coursework)
+
+Evidence for the learning outcomes lives in `docs/`:
+
+| Document | Learning outcome |
+|---|---|
+| [`docs/requirements.md`](docs/requirements.md): 35 requirements by type, level and priority, plus open questions | LO1.1, LO1.2 |
+| [`docs/test-strategy.md`](docs/test-strategy.md): technique per requirement, and an assessment of the approach | LO1.3, LO1.4 |
+| [`docs/test-plan.md`](docs/test-plan.md): TDD iteration log, traceability matrix and plan evaluation | LO2.1, LO2.2 |
+| [`docs/instrumentation.md`](docs/instrumentation.md): logger, tracer, metrics, audit, invariants and their evaluation | LO2.3, LO2.4 |
+| [`docs/defects.md`](docs/defects.md): defects found, each linked to a test | LO2–LO4 |
+| `docs/evidence/`: raw test runs, coverage, TDD red/green runs, overhead benchmark | all |
+
+| Command | Runs | Needs |
+|---|---|---|
+| `npm run test:unit` | unit + component suites (173 tests, ~2 s) | nothing |
+| `npm run test:coverage` | the same, with a coverage report in `coverage/unit/` | nothing |
+| `npm run test:integration` | integration suite against a real MongoDB | MongoDB (auto-downloaded) or `TEST_DB_URI` |
+| `npm run test:system` / `npm test` | supplied system tests | running server + MongoDB |
+
+Tests named with `[Dn]` and declared with `it.failing` record **known defects**:
+they assert the correct behaviour, fail while the defect exists, and are reported
+as passing. See `docs/defects.md`.
+
 ## Prerequisites
 [`Node.js`]("https://nodejs.org/en/"), [`MongoDB`]("https://www.mongodb.com/") and `npm` package need to be installed in your system.
 
