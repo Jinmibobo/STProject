@@ -1,0 +1,10 @@
+Stress ramp (10 -> 60 new users/s over 60 s, 3 requests per user), per 10-s period
+t(s)  new users/s*  req/s  p95 all  p95 register  p95 login  p95 order  failed users  errors
+  10           14     45     27.9          32.8       26.8       27.9             0  {}
+  20           22     68     29.1          30.9       29.1       29.1             0  {}
+  30           31     93     45.2          45.2       41.7       55.2             0  {}
+  40           39    114    539.2         671.9      113.3      138.4             0  {}
+  50           48    120   2515.5        2836.2      122.7      141.2            18  {'EPIPE': 18}
+  60           56    128   3752.7        3752.7      117.9      141.2           201  {'ECONNRESET': 34, 'EPIPE': 167}
+  70           60     85   3752.7        3752.7      117.9      138.4            10  {'ECONNRESET': 1, 'EPIPE': 9}
+* arrival rate at the middle of the period, from the ramp definition

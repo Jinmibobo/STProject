@@ -1,0 +1,16 @@
+Runs: 1
+
+Req  Endpoint             n(run1)  p50    p95    p99    target  5xx  non-2xx  Verdict
+---  -------------------  -------  -----  -----  -----  ------  ---  -------  -------
+PR1  GET /                no data (endpoint never called; check the profile)
+PR2  POST /order             1871  111.1  138.4  147.0  <500      0        0  PASS
+PR2  GET /orders/all      no data (endpoint never called; check the profile)
+PR2  GET /order/:id       no data (endpoint never called; check the profile)
+PR2  PUT /order           no data (endpoint never called; check the profile)
+PR2  DELETE /order/:id    no data (endpoint never called; check the profile)
+PR3  POST /login             1871   94.6  113.3  125.2  <1000     0        0  PASS
+
+Run-level checks:
+  stress.json: 5842 requests, status codes {"200":1871,"201":3742}, virtual users failed 229/2100, errors {"errors.ECONNRESET":35,"errors.EPIPE":194}
+
+OVERALL: FAIL  (verdict uses the worst run's p95; any 5xx or failed virtual user fails)

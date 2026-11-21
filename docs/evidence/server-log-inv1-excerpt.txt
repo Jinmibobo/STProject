@@ -1,0 +1,15 @@
+inmbobo@Oluwafolajinmis-MacBook-Pro-2 stsample-master 4 % cp .env .env.ci && cp .env.local .env
+LOG_LEVEL=warn node server.js
+◇ injected env (7) from .env
+◇ injected env (0) from .env
+◇ injected env (0) from .env
+◇ injected env (0) from .env
+Server started on port 3000.
+{"ts":"2026-11-21T23:17:54.112Z","level":"warn","event":"invariant.violation","id":"INV-1","method":"POST","path":"/register","requestId":"0ba271f6-51a3-4675-807c-87b9b93e9b5d","detail":"response body exposes a password field"}
+{"ts":"2026-11-21T23:17:54.658Z","level":"warn","event":"invariant.violation","id":"INV-1","method":"POST","path":"/register","requestId":"91d1aa1e-1a6e-485e-af3d-37a6ff08e0c4","detail":"response body exposes a password field"}
+{"ts":"2026-11-21T23:17:54.795Z","level":"warn","event":"invariant.violation","id":"INV-1","method":"POST","path":"/register","requestId":"f5485c83-151c-4c2b-8150-69182a717287","detail":"response body exposes a password field"}
+{"ts":"2026-11-21T23:17:54.848Z","level":"warn","event":"invariant.violation","id":"INV-1","method":"POST","path":"/register","requestId":"cf6d4b82-5eea-4f45-b967-40804df172fe","detail":"response body exposes a password field"}
+{"ts":"2026-11-21T23:17:54.899Z","level":"warn","event":"invariant.violation","id":"INV-1","method":"POST","path":"/register","requestId":"6b07d9f4-670c-4bf7-8e97-3b169f7d08e5","detail":"response body exposes a password field"}
+{"ts":"2026-11-21T23:17:54.949Z","level":"warn","event":"invariant.violation","id":"INV-1","method":"POST","path":"/register","requestId":"e9d9c6b5-1052-4ea6-bc68-8d42817aad7d","detail":"response body exposes a password field"}
+{"ts":"2026-11-21T23:17:55.049Z","level":"warn","event":"invariant.violation","id":"INV-1","method":"POST","path":"/register","requestId":"b0257f24-61e8-4a13-b59a-f453a0119781","detail":"response body exposes a password field"}
+... (≈326 INV-1 violations in the first 48 s, one per POST /register)

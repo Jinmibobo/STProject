@@ -1,0 +1,27 @@
+Runs: 3
+
+Req  Endpoint             n(run1)  p50    p95    p99    target  5xx  non-2xx  Verdict
+---  -------------------  -------  -----  -----  -----  ------  ---  -------  -------
+PR1  GET /                    180    0.0    1.0    1.0  <100      0        0  PASS
+PR2  POST /order              440    1.0    2.0   16.9  <500      0        0  PASS
+PR2  GET /orders/all          440    1.0    2.0   16.9  <500      0        0  PASS
+PR2  GET /order/:id           440    1.0    1.0   16.0  <500      0        0  PASS
+PR2  PUT /order               440    1.0    2.0   16.0  <500      0        0  PASS
+PR2  DELETE /order/:id        440    1.0    2.0   16.0  <500      0        0  PASS
+PR3  POST /login              440   15.0   19.1   21.1  <1000     0        0  PASS
+
+Run-level checks:
+  performance-run1.json: 3260 requests, status codes {"200":1940,"201":1320}, virtual users failed 0/620
+  performance-run2.json: 3254 requests, status codes {"200":1937,"201":1317}, virtual users failed 0/620
+  performance-run3.json: 3122 requests, status codes {"200":1871,"201":1251}, virtual users failed 0/620
+
+Variability across runs:
+  GET /               p95 over 3 runs: mean 1.0 ms, sd 0.0 ms, range 1.0-1.0 ms
+  POST /order         p95 over 3 runs: mean 2.3 ms, sd 0.6 ms, range 2.0-3.0 ms
+  GET /orders/all     p95 over 3 runs: mean 6.3 ms, sd 7.5 ms, range 2.0-15.0 ms
+  GET /order/:id      p95 over 3 runs: mean 1.3 ms, sd 0.6 ms, range 1.0-2.0 ms
+  PUT /order          p95 over 3 runs: mean 2.0 ms, sd 0.0 ms, range 2.0-2.0 ms
+  DELETE /order/:id   p95 over 3 runs: mean 2.0 ms, sd 0.0 ms, range 2.0-2.0 ms
+  POST /login         p95 over 3 runs: mean 19.1 ms, sd 0.0 ms, range 19.1-19.1 ms
+
+OVERALL: PASS  (verdict uses the worst run's p95; any 5xx or failed virtual user fails)

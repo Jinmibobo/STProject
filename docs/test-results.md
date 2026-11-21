@@ -21,7 +21,8 @@ raw evidence (3.3), and evaluates those results against the adequacy criteria (3
 | **Mutation testing** | "planned" | ✓ **added** | `stryker.config.json`, `npm run test:mutation` | Used as an adequacy criterion, not as a test (§2) |
 | Integration vs real MongoDB | ✓ | ✓ | `integration/api` (9) | Run on a local MongoDB: 9/9 (`evidence/coverage-all-run.txt`). The ninth test checked a fuzz finding and showed it was a false positive |
 | System tests (supplied) | ✓ | not re-run | `__tests__/api` | Unchanged. Known to pass vacuously in places (D18) |
-| Load testing (Artillery) | ✓ | ✓ profile **fixed (D19)** and run | `__tests__/performance/*.yml`, `scripts/check-performance.js` | 3,308 requests at 10 arrivals/s, all 2xx. See §3 for a caveat about which server build answered |
+| **Stress / capacity test** | ✗ | ✓ **added** | `__tests__/performance/stress-test.yml` | Ramps 10 → 60 new users/s to find where latency degrades. **Found D22** |
+| Load testing (Artillery) | ✓ | ✓ profile **fixed (D19)** and run 3× | `__tests__/performance/*.yml`, `scripts/check-performance.js` | 3 clean runs of ≈ 3,200 requests each, plus a stress ramp |
 
 Totals: **213 unit and component tests** (72 unit, 141 component, all
 passing; 25 of them pin known defects), **9 integration tests**, and the
@@ -58,9 +59,12 @@ supplied system and performance suites.
 | Order-lifecycle transitions | 4/4 valid, 3/3 invalid (2 expose D10) | `component/orders` |
 | Handlers under fault injection | 13/13 (12 degrade correctly, login does not: **D20**) | `component/fault-injection` |
 | Fuzzing | 9 endpoints × 150 cases = 1,350 generated requests; 1 genuine shrunk counterexample (password `0`), 2 fake-store artefacts | `component/fuzz`, `evidence/fuzz-login-counterexample.txt` |
-| Performance, PR1–PR3 (run 0) | **all PASS** with a wide margin: p95 GET / 1 ms, order operations 2–16 ms, login 19.9 ms; 0 5xx, 0/620 failed virtual users. *Caveat:* the freshly started server failed with EADDRINUSE, so an already-running server (possibly an older build) answered. A clean repeat is needed | `evidence/performance-run0-*.txt` |
+| Performance, PR1–PR3 (3 clean runs, 10 users/s) | **all PASS in every run**. Worst-run p95: GET / 1 ms, order operations ≤ 15 ms, login 19.1 ms; 0 5xx; 0 of 1,860 virtual users failed. Spread of p95 across runs: sd 0–0.6 ms, except GET /orders/all (2–15 ms, sd 7.5) | `evidence/performance-3runs-check.txt` |
+| Capacity (stress ramp) | p95 stays ≤ 55 ms up to ≈ 31 new users/s (93 req/s). At ≈ 39 users/s it jumps to 539 ms; throughput plateaus at ≈ 120–128 req/s; 229 of 2,100 users (10.9 %) fail with EPIPE/ECONNRESET, all on `/register`. **0 5xx; the server never crashed** | `evidence/stress-knee.txt` |
+| Live invariant check | INV-1 fired on **every** `POST /register` of the load test (≈ 326 in 48 s), confirming D1 on the running server, not just in-process | `evidence/server-log-inv1-excerpt.txt` |
+| Earlier run 0 (unknown server build) | consistent with the clean runs (e.g. login p95 19.9 vs 19.1 ms), so the build mix-up did not distort the conclusion | `evidence/performance-run0-*.txt` |
 | Requirement coverage | 34 of 35 have executed tests; QR2 is met by design | traceability matrix in `test-plan.md` |
-| Defects | **19 product defects** (D1–D17, D20, D21; D5 widened) + 2 in the supplied tests (D18, D19) | `defects.md` |
+| Defects | **20 product defects** (D1–D17, D20–D22; D5 widened) + 2 in the supplied tests (D18, D19) | `defects.md` |
 
 ### Defect yield by technique
 
@@ -77,6 +81,7 @@ The technique that *first* exposed each defect:
 | Integration vs real MongoDB (predicted in review) | D15, D16 | 2 |
 | Coverage analysis | D17 | 1 |
 | Mutation analysis | D21 (and the missing email partition) | 1 |
+| Load / stress testing | D22 | 1 |
 | Test-suite review | D18, D19 | 2 |
 | Fuzzing | widened D5 | (0 new IDs, 1 new trigger) |
 | Property-based testing | a bug in my own audit instrumentation | (instrumentation) |
@@ -133,16 +138,30 @@ integration suite left coverage unchanged at 95.17 %, yet only that level
 exposed D15 and D16 and refuted a fuzzing false positive. Line coverage
 measures which code ran, not which *environment* it was tested against.
 
-**Performance meets every target by roughly two orders of magnitude**, e.g.
-order operations p95 ≤ 16 ms against a 500 ms target. The checker judges
-each endpoint separately, so a regression on one endpoint can't be hidden by
-the aggregate. This is one run on one laptop, against a server whose build
-could not be confirmed, so it supports "comfortably within target" but not a
-precise figure. Repeated runs and the stress profile are needed for LO4.
+**Performance at the specified load is far inside every target**: across
+three clean runs, the worst p95 for order operations was 15 ms against a
+500 ms target. The runs agree closely (p95 sd ≤ 0.6 ms on 6 of 7 endpoints),
+so the verdict does not depend on one lucky run. The checker judges each
+endpoint separately, so a regression on one endpoint can't be hidden by the
+aggregate.
+
+**The tail latencies pointed to a design defect, which the stress test then
+confirmed.** Every endpoint, even `GET /order/:id` with a median of 1 ms, has
+a p99 of about 16 ms, roughly one bcrypt operation. Register and login hash or
+compare passwords with *synchronous* bcrypt (≈ 13–14 ms), which blocks Node's
+single thread, so any request that arrives meanwhile waits. That predicts a
+capacity of 1000 ÷ (2 × 13.5) ≈ 37 new users/s. The stress ramp's knee falls
+between 31 and 39 users/s, after which throughput stops rising and
+connections are refused (**D22**). The same mechanism explains the one noisy
+p95 in the steady runs (`GET /orders/all`, 2–15 ms): whether a request hit a
+bcrypt pause is close to a coin toss at that percentile. The PR targets are
+met only because they are set at 10 users/s, about a quarter of capacity.
+That headroom, and whether the targets are the right ones, are LO4 questions.
 
 **What the results do *not* yet show.**
-* **Variability between runs** and the load at which latency degrades (the
-  stress profile).
+* **Performance on deployment-like hardware**, or with logging fully off. All
+  runs used one laptop with the server and Artillery on the same machine, and
+  INV-1 logged a warning on every registration.
 * **Concurrency** beyond one duplicate-registration race.
 * **Mutation testing of the integration suite.** Stryker ran only the
   in-process suites, so the 5 integration-only mutants are argued to be

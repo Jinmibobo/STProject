@@ -87,8 +87,8 @@ no test yet.
 | DR1 | unit/models (lower-case and trim); integration (concurrent registration) | **D3**; concurrent registration Pass |
 | DR2 | component/orders (binding); property test ×5 seeds; INV-2 | Pass |
 | DR3 | integration | **Defect D16** |
-| PR1 | Artillery profile + checker (run 0); in-process p95 | Pass (run 0, see caveat in test-results.md) |
-| PR2, PR3 | Artillery profile (fixed) + `check-performance.js` | Pass (run 0); repeat runs planned for LO4 |
+| PR1 | Artillery profile + checker (3 runs); in-process p95 | Pass |
+| PR2, PR3 | Artillery profile (fixed) + `check-performance.js` (3 runs); stress ramp | Pass at the specified load; capacity limit **D22** |
 | QR1 | INV-3; component/robustness | **D13, D14** |
 | QR2 | met by iteration 1 | Pass |
 | QR3 | component/instrumentation (tracing, audit) | Pass |
