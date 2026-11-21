@@ -1,6 +1,7 @@
 require('dotenv').config();
 
 const {authenticateToken} = require("./auth");
+const audit = require("../instrumentation/audit");
 
 const user = require("../models/user");
 const User = user.User;
@@ -81,6 +82,7 @@ module.exports = (app) => {
       // Obtain orders only if respective user exists.
       if(userExists) {
         const insertedOrder = await newOrder.save();
+        audit.record("order.created", { orderId: insertedOrder.id, userId: req.user.id, boxType: insertedOrder.type, requestId: req.requestId });
         return res.status(201).json(insertedOrder);
       } else {
         return res.status(400).json({
@@ -110,6 +112,7 @@ module.exports = (app) => {
 
       if(orderFound) {
         const updatedOrder = await Order.findByIdAndUpdate(id, req.body, {"new": true});
+        audit.record("order.updated", { orderId: id, by: req.user.id, fields: Object.keys(req.body), requestId: req.requestId });
         return res.status(201).json(updatedOrder);
       } else {
         return res.status(404).json({
@@ -137,6 +140,7 @@ module.exports = (app) => {
       }
 
       const orderDeleted = await Order.findByIdAndDelete(orderID);
+      audit.record("order.deleted", { orderId: orderID, by: req.user.id, requestId: req.requestId });
       return res.status(200).json(orderDeleted);
     } catch(error) {
       return res.status(400).json({

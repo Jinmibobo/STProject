@@ -4,6 +4,7 @@ var jwt = require("jsonwebtoken");
 
 const user = require("../models/user");
 const User = user.User;
+const audit = require("../instrumentation/audit");
 
 /* Auth User module. */
 const authenticateToken = (req, res, next) => {
@@ -17,6 +18,7 @@ const authenticateToken = (req, res, next) => {
     
     if (error) {
       console.log(error)
+      audit.record("auth.token_rejected", { reason: error.name, requestId: req.requestId });
       return res.status(403).send({"message": "Unauthorized access."});
     }
 
@@ -24,6 +26,7 @@ const authenticateToken = (req, res, next) => {
       // If the token does not belong to an existing user,
       // then block access.
       if (!userFound) {
+        audit.record("auth.unknown_user", { userId: user.id, requestId: req.requestId });
         return res.status(403).send({"message": "Unauthorized access."});
       }
       user.role = userFound.role;

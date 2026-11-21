@@ -1,0 +1,30 @@
+FAIL unit+component __tests__/component/orders.component.test.js
+  ● Order timestamps [FR11] (added test-first, see docs/test-plan.md iteration 5) › records createdAt and updatedAt when an order is placed
+    expect(received).toBeGreaterThanOrEqual(expected)
+    Expected: >= 1795298761607
+    Received:    NaN
+      103 |     const res = await request(ctx.app).post("/order").set(authFor(ctx.alice)).send({ type: "Box1" });
+      104 |     expect(res.status).toBe(201);
+    > 105 |     expect(new Date(res.body.createdAt).getTime()).toBeGreaterThanOrEqual(before);
+          |                                                    ^
+      106 |     expect(res.body.updatedAt).toBeDefined();
+      107 |   });
+      108 |
+      at Object.toBeGreaterThanOrEqual (__tests__/component/orders.component.test.js:105:52)
+  ● Order timestamps [FR11] (added test-first, see docs/test-plan.md iteration 5) › advances updatedAt but keeps createdAt on update
+    expect(received).toBeGreaterThan(expected)
+    Expected: > NaN
+    Received:   NaN
+      113 |     expect(updated.body.createdAt).toBe(created.body.createdAt);
+      114 |     expect(new Date(updated.body.updatedAt).getTime())
+    > 115 |       .toBeGreaterThan(new Date(created.body.updatedAt).getTime());
+          |        ^
+      116 |   });
+      117 | });
+      118 |
+      at Object.toBeGreaterThan (__tests__/component/orders.component.test.js:115:8)
+Test Suites: 1 failed, 1 total
+Tests:       2 failed, 11 skipped, 13 total
+Snapshots:   0 total
+Time:        0.577 s, estimated 1 s
+Ran all test suites matching __tests__/component/orders with tests matching "FR11".

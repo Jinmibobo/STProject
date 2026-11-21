@@ -12,7 +12,11 @@
     "test-api-generic": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config -- __tests__/api/api.users-generic.test.js --forceExit",
     "test": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config  --forceExit && node db-cleanup.js",
     "performance": "artillery run __tests__/performance/performance-test.yml --output performance.json && node db-cleanup.js",
-    "report": "artillery report --output performance.html performance.json"
+    "report": "artillery report --output performance.html performance.json",
+    "test:unit": "jest -c jest.unit.config.js",
+    "test:coverage": "jest -c jest.unit.config.js --coverage",
+    "test:integration": "jest -c jest.integration.config.js --runInBand",
+    "test:system": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config  --forceExit && node db-cleanup.js"
   },
   "keywords": [
     "software",

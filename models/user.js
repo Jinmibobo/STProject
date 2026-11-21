@@ -1,5 +1,6 @@
 // @/user.js
 const mongoose = require("mongoose");
+const { isValidEmail } = require("../utils/validators");
 
 const UserSchema = new mongoose.Schema({
   name: {
@@ -15,7 +16,7 @@ const UserSchema = new mongoose.Schema({
     required: [true, "email not provided"],
     validate: {
       validator: function (v) {
-        return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+        return isValidEmail(v);
       },
       message: '{VALUE} is not a valid email!'
     }

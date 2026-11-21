@@ -17,6 +17,10 @@ const OrderSchema = new mongoose.Schema({
   // (0-N relationship).
   // Under a normal working environment, this should be mandatory (1-N relationship).
   user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }
+}, {
+  // FR11 (added test-first): every order records when it was placed and
+  // last changed, so orders can be traced and audited over time.
+  timestamps: true
 });
 
 const Order = mongoose.model("Order", OrderSchema);

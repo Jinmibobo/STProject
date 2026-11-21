@@ -1,0 +1,5 @@
+Test Suites: 1 passed, 1 total
+Tests:       11 skipped, 2 passed, 13 total
+Snapshots:   0 total
+Time:        0.62 s, estimated 1 s
+Ran all test suites matching __tests__/component/orders with tests matching "FR11".

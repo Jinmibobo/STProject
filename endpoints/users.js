@@ -10,6 +10,8 @@ const order = require("../models/order");
 const Order = order.Order;
 
 const {authenticateToken} = require("./auth");
+const { isValidEmail } = require("../utils/validators");
+const audit = require("../instrumentation/audit");
 
 module.exports = (app) => {
 
@@ -20,7 +22,7 @@ module.exports = (app) => {
   try {
     // TODO: Check if it can be removed.
     // If email is in bad form, return 400.
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(req.body.email)) {
+    if(!isValidEmail(req.body.email)) {
       return res.status(400).json({
           "message": "Email is in bad form."
       });
@@ -32,6 +34,7 @@ module.exports = (app) => {
       data.password = bcrypt.hashSync(req.body.password, 8);
       const newUser = new User(data);  
       const insertedUser = await newUser.save();
+      audit.record("user.registered", { userId: insertedUser.id, role: insertedUser.role, requestId: req.requestId });
       return res.status(201).json(insertedUser);
     } else {
       return res.status(409).json({
@@ -57,6 +60,7 @@ module.exports = (app) => {
           return;
         }
         if (!user) {
+          audit.record("login.failed", { reason: "unknown_email", requestId: req.requestId });
           return res.status(404).send({
             message: "User Not found."
           });
@@ -69,6 +73,7 @@ module.exports = (app) => {
         );
         // Checking if password was valid and send response accordingly.
         if (!passwordIsValid) {
+          audit.record("login.failed", { reason: "bad_password", userId: user.id, requestId: req.requestId });
           return res.status(401).send({
             accessToken: null,
             message: "Invalid Password!"
@@ -81,6 +86,7 @@ module.exports = (app) => {
           expiresIn: 86400
         });
 
+        audit.record("login.succeeded", { userId: user.id, role: user.role, requestId: req.requestId });
         // Responding to client request with user profile success message.
         res.status(200)
           .send({
@@ -160,6 +166,7 @@ module.exports = (app) => {
       }
 
       const userDeleted = await User.findByIdAndDelete(userID);
+      audit.record("user.deleted", { userId: userID, by: req.user.id, requestId: req.requestId });
       return res.status(200).json(userDeleted);
     } catch(error) {
       return res.status(400).json({
