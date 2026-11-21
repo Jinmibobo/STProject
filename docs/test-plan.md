@@ -26,7 +26,7 @@ the tests found. New requirements enter as failing tests first.
 | Unit | `npm run test:unit` | nothing | 72 | |
 | Component | (same command) | nothing | 141 | ≈ 3 s total |
 | Coverage | `npm run test:coverage` | nothing | the two above | ≈ 3 s |
-| Integration | `npm run test:integration` | MongoDB (auto-downloaded by mongodb-memory-server, or `TEST_DB_URI`) | 9 | < 1 s (`docs/evidence/integration-run.txt`) |
+| Integration | `npm run test:integration` | MongoDB (auto-downloaded by mongodb-memory-server, or `TEST_DB_URI`) | 9 | < 1 s (`docs/evidence/coverage-all-run.txt`) |
 | System | `npm run test:system` | running server + MongoDB | 42 supplied | unchanged |
 | Combined coverage | `npm run test:coverage:all` | MongoDB | unit + component + integration | |
 | Mutation | `npm run test:mutation` | nothing | 392 mutants | ≈ 6 min |
@@ -87,8 +87,8 @@ no test yet.
 | DR1 | unit/models (lower-case and trim); integration (concurrent registration) | **D3**; concurrent registration Pass |
 | DR2 | component/orders (binding); property test ×5 seeds; INV-2 | Pass |
 | DR3 | integration | **Defect D16** |
-| PR1 | component/instrumentation (in-process p95, indicative); Artillery profile + checker | Indicative pass; Artillery run **pending** |
-| PR2, PR3 | Artillery profile (fixed) + `check-performance.js` | **Pending** run on the full stack |
+| PR1 | Artillery profile + checker (run 0); in-process p95 | Pass (run 0, see caveat in test-results.md) |
+| PR2, PR3 | Artillery profile (fixed) + `check-performance.js` | Pass (run 0); repeat runs planned for LO4 |
 | QR1 | INV-3; component/robustness | **D13, D14** |
 | QR2 | met by iteration 1 | Pass |
 | QR3 | component/instrumentation (tracing, audit) | Pass |

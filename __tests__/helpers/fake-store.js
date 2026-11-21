@@ -21,6 +21,7 @@
 //     request (Mongoose re-emits it outside the promise chain). The fake
 //     records it in `escapedErrors` instead of crashing the test runner;
 //     likewise a rejection nobody handles goes to `unhandledRejections`.
+//   * an array filter value is treated as {$in: array}, as Mongoose casts it;
 // Known gaps (covered by the integration suite instead): query operators
 // ($ne, $gt, ...), regex filters, real index behaviour, concurrency.
 const mongoose = require("mongoose");
@@ -46,6 +47,10 @@ const normaliseFilter = (Model, filter = {}) => {
   Object.keys(filter).forEach((key) => {
     if (!Model.schema.path(key)) return; // strictQuery: unknown paths dropped
     const value = filter[key];
+    // Mongoose casts an array value on a scalar path to {$in: [...]}; an
+    // empty array therefore matches nothing. (Fidelity gap found when the
+    // fuzzer's {email: []} counterexample did NOT reproduce on real MongoDB.)
+    if (Array.isArray(value)) { out[key] = { $in: value }; return; }
     if (value !== null && typeof value === "object" && !(value instanceof mongoose.Types.ObjectId)) {
       throw new Error(`fake-store: query operators are not supported (${key})`);
     }
@@ -61,6 +66,7 @@ const matches = (doc, filter) =>
   Object.keys(filter).every((k) => {
     const actual = doc.get(k);
     const expected = filter[k];
+    if (expected && Array.isArray(expected.$in)) return expected.$in.some((v) => String(v) === String(actual));
     if (actual === undefined || actual === null) return expected === actual;
     return String(actual) === String(expected);
   });

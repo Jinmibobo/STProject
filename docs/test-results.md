@@ -17,11 +17,11 @@ raw evidence (3.3), and evaluates those results against the adequacy criteria (3
 | Fault injection | ✓ (3 endpoints) | ✓ **all 13 handlers** | `component/fault-injection` (13), `component/robustness` | Widened in LO3 because mutation testing reported most catch blocks as uncovered. **Found D20** |
 | Property-based (seeded) | ✓ | ✓ | `component/instrumentation` | 5 seeds × 25 operations |
 | Runtime invariants | ✓ | ✓ | `instrumentation/invariants.js` | Checked on every response in every test |
-| **Fuzzing** | ✗ (named as a gap in LO1.4) | ✓ **added** | `component/fuzz` (12) | fast-check: arbitrary JSON bodies and ids against 9 endpoints, 150 cases each, with shrinking. **Widened D5 and found a second trigger for D20** |
+| **Fuzzing** | ✗ (named as a gap in LO1.4) | ✓ **added** | `component/fuzz` (12) | fast-check: arbitrary JSON bodies and ids against 9 endpoints, 150 cases each, with shrinking. **Widened D5.** One apparent finding was a fake-store false positive, caught by the integration suite (§4) |
 | **Mutation testing** | "planned" | ✓ **added** | `stryker.config.json`, `npm run test:mutation` | Used as an adequacy criterion, not as a test (§2) |
-| Integration vs real MongoDB | ✓ | ✓ | `integration/api` (9) | Run on a local MongoDB: 8/8 at the end of LO2. A ninth test was added in LO3 for a fuzz finding |
+| Integration vs real MongoDB | ✓ | ✓ | `integration/api` (9) | Run on a local MongoDB: 9/9 (`evidence/coverage-all-run.txt`). The ninth test checked a fuzz finding and showed it was a false positive |
 | System tests (supplied) | ✓ | not re-run | `__tests__/api` | Unchanged. Known to pass vacuously in places (D18) |
-| Load testing (Artillery) | ✓ | ✓ profile **fixed (D19)**, run pending | `__tests__/performance/*.yml`, `scripts/check-performance.js` | The new profile and checker were validated end to end against a stub server. Real timings need the full stack (MongoDB + server) |
+| Load testing (Artillery) | ✓ | ✓ profile **fixed (D19)** and run | `__tests__/performance/*.yml`, `scripts/check-performance.js` | 3,308 requests at 10 arrivals/s, all 2xx. See §3 for a caveat about which server build answered |
 
 Totals: **213 unit and component tests** (72 unit, 141 component, all
 passing; 25 of them pin known defects), **9 integration tests**, and the
@@ -46,7 +46,8 @@ supplied system and performance suites.
 | Measure | Result | Evidence |
 |---|---|---|
 | Unit + component tests | **213 / 213 pass** (25 pin known defects) in ≈ 3 s | `evidence/unit-component-run.txt` |
-| Integration tests | **8 / 8** at the end of LO2. The ninth (array email) is pending your next run | `evidence/integration-run.txt` |
+| Integration tests | **9 / 9** on a local MongoDB; all 222 tests pass in the combined run | `evidence/coverage-all-run.txt` |
+| Coverage with integration included | **unchanged** (95.17 % statements across all files): the integration suite adds no new lines, only new *behaviour* (indexes, operators, D15/D16) | `evidence/coverage-all-run.txt` |
 | Statement / branch coverage, product code | **92.9 % (209/225) / 91.1 % (51/56)**. Functions 96.0 % | `evidence/unit-component-run.txt`, `coverage/unit/` |
 | …contributed by unit tests alone | 16.4 % / 17.9 % | the component level does most of the work, see §4 |
 | Mutation score (raw) | **62.0 % → 83.7 %** after one round of test improvement | `evidence/mutation/baseline.json`, `after.json` |
@@ -56,8 +57,9 @@ supplied system and performance suites.
 | Decision-table rules | 35/35 + 5 multi-order rules | `component/access-control` |
 | Order-lifecycle transitions | 4/4 valid, 3/3 invalid (2 expose D10) | `component/orders` |
 | Handlers under fault injection | 13/13 (12 degrade correctly, login does not: **D20**) | `component/fault-injection` |
-| Fuzzing | 9 endpoints × 150 cases = 1,350 generated requests; 2 minimal counterexamples | `component/fuzz`, `evidence/fuzz-login-counterexample.txt` |
-| Requirement coverage | 32 of 35 have executed tests; QR2 is met by design; **PR2 and PR3 are pending** the Artillery run | traceability matrix in `test-plan.md` |
+| Fuzzing | 9 endpoints × 150 cases = 1,350 generated requests; 1 genuine shrunk counterexample (password `0`), 2 fake-store artefacts | `component/fuzz`, `evidence/fuzz-login-counterexample.txt` |
+| Performance, PR1–PR3 (run 0) | **all PASS** with a wide margin: p95 GET / 1 ms, order operations 2–16 ms, login 19.9 ms; 0 5xx, 0/620 failed virtual users. *Caveat:* the freshly started server failed with EADDRINUSE, so an already-running server (possibly an older build) answered. A clean repeat is needed | `evidence/performance-run0-*.txt` |
+| Requirement coverage | 34 of 35 have executed tests; QR2 is met by design | traceability matrix in `test-plan.md` |
 | Defects | **19 product defects** (D1–D17, D20, D21; D5 widened) + 2 in the supplied tests (D18, D19) | `defects.md` |
 
 ### Defect yield by technique
@@ -76,7 +78,7 @@ The technique that *first* exposed each defect:
 | Coverage analysis | D17 | 1 |
 | Mutation analysis | D21 (and the missing email partition) | 1 |
 | Test-suite review | D18, D19 | 2 |
-| Fuzzing | widened D5; second trigger for D20 | (0 new IDs, 2 new triggers) |
+| Fuzzing | widened D5 | (0 new IDs, 1 new trigger) |
 | Property-based testing | a bug in my own audit instrumentation | (instrumentation) |
 
 ## 4. Evaluation of the results (LO3.4)
@@ -115,18 +117,32 @@ awkward to set up through HTTP. The component level gives the breadth.
 Integration tests cover the five mutants and two defects (D15, D16) that
 only a real database can show.
 
-**Fuzzing paid off despite low expectations.** It found no new defect class,
-but its *shrunk* counterexamples showed that two defects are broader than the
-example-based tests implied: any non-string password crashes login (D5), and
-a malformed email can trigger D20 without any database failure. One caveat:
-the `{email: []}` finding was made against the fake store, whose handling of
-arrays is stricter than Mongoose's might be. The new integration test checks
-this against real MongoDB.
+**Fuzzing showed both what it can do and where it is limited.** Its *shrunk*
+counterexample `0` showed that any non-string password crashes login, so D5
+is broader than the example tests implied. Its other counterexample,
+`{email: []}`, looked like a second trigger for D20, but the integration test
+on real MongoDB showed Mongoose answers 404 (it casts the array to `$in`). The
+**fake store was wrong, not the API.** I fixed the fake and kept the case as a
+regression test. Re-fuzzing then shrank to an operator object, which the fake
+deliberately does not model and the integration suite covers (D15). Lesson:
+fuzzing on a test double inherits that double's fidelity, so its findings must
+be confirmed one level up.
+
+**Coverage did not register the integration level's value.** Adding the
+integration suite left coverage unchanged at 95.17 %, yet only that level
+exposed D15 and D16 and refuted a fuzzing false positive. Line coverage
+measures which code ran, not which *environment* it was tested against.
+
+**Performance meets every target by roughly two orders of magnitude**, e.g.
+order operations p95 ≤ 16 ms against a 500 ms target. The checker judges
+each endpoint separately, so a regression on one endpoint can't be hidden by
+the aggregate. This is one run on one laptop, against a server whose build
+could not be confirmed, so it supports "comfortably within target" but not a
+precise figure. Repeated runs and the stress profile are needed for LO4.
 
 **What the results do *not* yet show.**
-* **PR2/PR3:** nothing yet measures real performance. The corrected profile
-  and the checker are ready, and the run needs the full stack (instructions
-  in the README).
+* **Variability between runs** and the load at which latency degrades (the
+  stress profile).
 * **Concurrency** beyond one duplicate-registration race.
 * **Mutation testing of the integration suite.** Stryker ran only the
   in-process suites, so the 5 integration-only mutants are argued to be

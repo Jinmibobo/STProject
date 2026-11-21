@@ -106,9 +106,13 @@ describe("Fuzzing: arbitrary bodies and ids against every endpoint", () => {
   });
 
   // Regression pins for the two minimal counterexamples the fuzzer produced.
-  it.failing("POST /login {email: []} answers 4xx [RR3, D20 via malformed input]", async () => {
-    const res = await fire(ENDPOINTS[1], { email: [] }, null);
+  // Was a "finding" against the old fake. The integration suite showed real
+  // Mongoose answers 404 (the array is cast to $in), so the FAKE was wrong,
+  // not the API. Kept as a regression test for the corrected fake.
+  it("POST /login {email: []} answers 404 (fake now matches real Mongoose)", async () => {
+    const res = await fire(ENDPOINTS[1], { email: [], password: "12345" }, null);
     expect(answered(res)).toBe(true);
+    expect(res.status).toBe(404);
   });
 
   it.failing("POST /login with a numeric password answers 4xx [RR3, D5 widened]", async () => {

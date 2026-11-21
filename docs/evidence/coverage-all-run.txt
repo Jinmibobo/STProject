@@ -1,0 +1,52 @@
+TEST_DB_URI="mongodb://localhost:27017/st-integration" npm run test:coverage:all
+
+> st-sample-project@0.1.0 test:coverage:all
+> jest -c jest.all.config.js --runInBand --coverage
+
+ PASS   unit+component  __tests__/component/fuzz.component.test.js (6.288 s)
+ PASS   unit+component  __tests__/component/users.component.test.js
+ PASS   unit+component  __tests__/component/robustness.component.test.js
+ PASS   unit+component  __tests__/component/fault-injection.component.test.js
+ PASS   unit+component  __tests__/component/instrumentation.component.test.js
+ PASS   integration  __tests__/integration/api.integration.test.js
+ PASS   unit+component  __tests__/unit/auth.unit.test.js
+ PASS   unit+component  __tests__/component/access-control.component.test.js
+ PASS   unit+component  __tests__/component/orders.component.test.js
+ PASS   unit+component  __tests__/unit/models.unit.test.js
+ PASS   unit+component  __tests__/unit/instrumentation.unit.test.js
+ PASS   unit+component  __tests__/unit/validators.unit.test.js
+-----------------------------------|---------|----------|---------|---------|------------------------
+File                               | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s      
+-----------------------------------|---------|----------|---------|---------|------------------------
+All files                          |   95.17 |     90.9 |    98.5 |   95.12 |                        
+ stsample-master 4                 |   90.47 |      100 |     100 |      90 |                        
+  app.js                           |   90.47 |      100 |     100 |      90 | 28-29                  
+ stsample-master 4/endpoints       |   92.63 |    90.38 |      95 |   92.63 |                        
+  auth.js                          |     100 |      100 |     100 |     100 |                        
+  orders.js                        |   97.05 |       90 |     100 |   97.05 | 88,118                 
+  users.js                         |   87.87 |     87.5 |      90 |   87.87 | 60,104-105,206,220-234 
+ stsample-master 4/instrumentation |   98.64 |    90.78 |     100 |    99.2 |                        
+  audit.js                         |      95 |    33.33 |     100 |     100 | 15-21                  
+  invariants.js                    |      98 |    97.14 |     100 |   97.67 | 28                     
+  logger.js                        |     100 |    88.88 |     100 |     100 | 14                     
+  metrics.js                       |     100 |       80 |     100 |     100 | 25-45                  
+  request-tracer.js                |     100 |      100 |     100 |     100 |                        
+ stsample-master 4/models          |     100 |      100 |     100 |     100 |                        
+  order.js                         |     100 |      100 |     100 |     100 |                        
+  user.js                          |     100 |      100 |     100 |     100 |                        
+ stsample-master 4/utils           |     100 |      100 |     100 |     100 |                        
+  validators.js                    |     100 |      100 |     100 |     100 |                        
+-----------------------------------|---------|----------|---------|---------|------------------------
+
+=============================== Coverage summary ===============================
+Statements   : 95.17% ( 355/373 )
+Branches     : 90.9% ( 120/132 )
+Functions    : 98.5% ( 66/67 )
+Lines        : 95.12% ( 332/349 )
+================================================================================
+
+Test Suites: 12 passed, 12 total
+Tests:       222 passed, 222 total
+Snapshots:   0 total
+Time:        11.07 s, estimated 12 s
+Ran all test suites in 2 projects.
