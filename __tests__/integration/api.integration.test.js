@@ -99,6 +99,9 @@ describe("Query-operator injection [SR8]", () => {
   // component level (fake store -> lookup error -> D20). This checks what REAL
   // Mongoose does with an array: if it casts the array to a query, login gets
   // an answer (404) and the fake was too strict; if it errors, D20 fires.
+  // RESULT (run on local MongoDB): passes, so real Mongoose casts the array and
+  // answers 404. The fuzz finding was a fake-store false positive; the fake now
+  // casts arrays to $in too.
   it("login with an array email gets an answer [RR3, fuzz finding]", async () => {
     await seed("alice@test.com");
     const res = await request(app).post("/login").send({ email: [], password: "12345" })
