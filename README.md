@@ -24,12 +24,13 @@ Evidence for the learning outcomes lives in `docs/`:
 | [`docs/test-plan.md`](docs/test-plan.md): TDD iteration log, traceability matrix and plan evaluation | LO2.1, LO2.2 |
 | [`docs/instrumentation.md`](docs/instrumentation.md): logger, tracer, metrics, audit, invariants and their evaluation | LO2.3, LO2.4 |
 | [`docs/test-results.md`](docs/test-results.md): planned vs implemented, adequacy criteria, results, mutation analysis, defect yield | LO3 |
+| [`docs/test-evaluation.md`](docs/test-evaluation.md): gaps, targets, achieved vs target with confidence intervals, what is needed | LO4 |
 | [`docs/defects.md`](docs/defects.md): defects found, each linked to a test | LO2–LO4 |
 | `docs/evidence/`: raw test runs, coverage, TDD red/green runs, overhead benchmark | all |
 
 | Command | Runs | Needs |
 |---|---|---|
-| `npm run test:unit` | unit + component suites (213 tests, ~3 s) | nothing |
+| `npm run test:unit` | unit + component suites (215 tests, ~10 s) | nothing |
 | `npm run test:coverage` | the same, with a coverage report in `coverage/unit/` | nothing |
 | `npm run test:integration` | integration suite against a real MongoDB | MongoDB (auto-downloaded) or `TEST_DB_URI` |
 | `npm run test:system` / `npm test` | supplied system tests | running server + MongoDB |
