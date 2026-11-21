@@ -23,16 +23,19 @@ the tests found. New requirements enter as failing tests first.
 
 | Suite | Command | Needs | Tests | Runtime |
 |---|---|---|---|---|
-| Unit | `npm run test:unit` | nothing | 69 | |
-| Component | (same command) | nothing | 104 | ≈ 2 s total |
+| Unit | `npm run test:unit` | nothing | 72 | |
+| Component | (same command) | nothing | 141 | ≈ 3 s total |
 | Coverage | `npm run test:coverage` | nothing | the two above | ≈ 3 s |
-| Integration | `npm run test:integration` | MongoDB (auto-downloaded by mongodb-memory-server, or `TEST_DB_URI`) | 8 | < 1 s (`docs/evidence/integration-run.txt`) |
+| Integration | `npm run test:integration` | MongoDB (auto-downloaded by mongodb-memory-server, or `TEST_DB_URI`) | 9 | < 1 s (`docs/evidence/integration-run.txt`) |
 | System | `npm run test:system` | running server + MongoDB | 42 supplied | unchanged |
-| Performance | `npm run performance` | running server | Artillery profile | unchanged (see D19) |
+| Combined coverage | `npm run test:coverage:all` | MongoDB | unit + component + integration | |
+| Mutation | `npm run test:mutation` | nothing | 392 mutants | ≈ 6 min |
+| Performance | `npm run performance` then `npm run performance:check` | running server + MongoDB | Artillery profile (fixed in LO3, D19) | 70 s |
 
 The latest unit + component run with coverage is in
-`docs/evidence/unit-component-run.txt`: **173 tests, all passing; 21 of them
-are known-defect tests**; statements 92.2 %, branches 90.2 %.
+`docs/evidence/unit-component-run.txt`: **213 tests, all passing; 25 of them
+are known-defect tests**; product-code statements 92.9 %, branches 91.1 %.
+LO3 results are in `docs/test-results.md`.
 
 ## 3. Iteration log: how the test set evolved
 
@@ -46,7 +49,8 @@ are known-defect tests**; statements 92.2 %, branches 90.2 %.
 | 5 | **New requirement FR11**: orders must carry timestamps (motivated by the instrumentation evaluation: without timestamps, order tracking can't show *when* something happened) | Wrote two FR11 tests **first**. Red run: `docs/evidence/tdd-fr11-red.txt` (2 failed). Then added `timestamps: true` to the Order schema. Green run: `tdd-fr11-green.txt` | The change rippled through the tests: the fake store had to emulate Mongoose's pre-save timestamp hook (a test-infrastructure change), and an integration test was added to check `updatedAt` advances in a real DB, which the fake only approximates |
 | 6 | QR3, SR6, DR2: properties that hold across *all* requests | Instrumentation (see `instrumentation.md`) plus `instrumentation` tests (17): tracing, audit, a seeded randomised **order-conservation property**, invariants INV-1..3, the diagnostics endpoint | The property test **found a bug in my own audit module** (an order's `type` overwrote the event type). Fixed, with a regression test. INV-1 confirmed D1 on all 3 endpoints at once. INV-3 **found D14** |
 | 7 | Things the fake can't reproduce (operators, indexes, concurrency, other collections) | `integration/api` (8 tests) with real MongoDB | Four tests encoded *predictions* made from code review and the Mongoose source. Run against a local MongoDB: **8/8 as predicted**, so D15 and D16 are confirmed and D2/D11 are re-confirmed outside the fake (`integration-run.txt`) |
-| next | LO3 / LO4 | Add the integration suite to the CI pipeline; fix the Artillery profile (D19) and measure PR1–PR3; fix defects test-first (each `.failing` test is already the red test); mutation testing (Stryker) to measure how well the tests detect faults | |
+| 8 (LO3) | Measuring adequacy: 92 % coverage but a **62 % mutation score** | Mutation testing (Stryker). Then error-contract oracles, audit assertions, multi-order fixtures, fault injection on all 13 handlers, fixed the fake's `{new}` handling, added the missing email partitions, and fuzzing with fast-check (12). Fixed the Artillery profile (D19) and added `check-performance.js` | Mutation score rose to **83.7 %** (96.5 % adjusted), with 0 genuine gaps left. **Found D20 and D21; widened D5.** See `test-results.md` |
+| next | LO4 / LO5 | Add the integration suite to the CI pipeline; measure PR1–PR3 with the fixed profile; fix defects test-first (each `.failing` test is already the red test); mutation testing (Stryker) to measure how well the tests detect faults | |
 
 ## 4. Traceability matrix
 
@@ -77,14 +81,14 @@ no test yet.
 | SR9 | component/orders (create binding; reassignment) | **Defect D12** |
 | RR1 | component/orders (GET 404); users | Partly: **D2, D9, D10** |
 | RR2 | component/orders (malformed id → 400) | Pass |
-| RR3 | component/robustness (bad JSON → 400, large body) | Pass, except **D5** |
-| RR4 | component/robustness (DB down in handler ×3); unit/auth | Pass, except **D6**; start-up exit is a **Gap** |
+| RR3 | component/robustness; component/fuzz (1,350 generated requests) | Pass, except **D5** (widened), **D20** |
+| RR4 | component/fault-injection (all 13 handlers); robustness; unit/auth | Pass, except **D6, D20**; start-up exit is a **Gap** |
 | RR5 | unit/models (enum); component/orders (create) | Pass, except **D11** (update) |
 | DR1 | unit/models (lower-case and trim); integration (concurrent registration) | **D3**; concurrent registration Pass |
 | DR2 | component/orders (binding); property test ×5 seeds; INV-2 | Pass |
 | DR3 | integration | **Defect D16** |
-| PR1 | component/instrumentation (in-process p95, indicative) | Indicative pass; Artillery **Gap (D19)** |
-| PR2, PR3 | none | **Gap**: planned for LO3 once D19 is fixed |
+| PR1 | component/instrumentation (in-process p95, indicative); Artillery profile + checker | Indicative pass; Artillery run **pending** |
+| PR2, PR3 | Artillery profile (fixed) + `check-performance.js` | **Pending** run on the full stack |
 | QR1 | INV-3; component/robustness | **D13, D14** |
 | QR2 | met by iteration 1 | Pass |
 | QR3 | component/instrumentation (tracing, audit) | Pass |
