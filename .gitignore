@@ -1,4 +1,9 @@
-node_modules/
+.stryker-tmp/
 coverage/
-performance.json
+node_modules/
+performance-run*.json
 performance.html
+performance.json
+reports/
+reports/mutation/mutation.html
+stress.json

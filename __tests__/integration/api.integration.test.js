@@ -95,6 +95,19 @@ describe("Query-operator injection [SR8]", () => {
     expect(res.status).toBe(400);
   });
 
+  // Added in LO3: fuzzing found that {email: []} kills the login request at
+  // component level (fake store -> lookup error -> D20). This checks what REAL
+  // Mongoose does with an array: if it casts the array to a query, login gets
+  // an answer (404) and the fake was too strict; if it errors, D20 fires.
+  it("login with an array email gets an answer [RR3, fuzz finding]", async () => {
+    await seed("alice@test.com");
+    const res = await request(app).post("/login").send({ email: [], password: "12345" })
+      .timeout(2000).catch(() => ({ status: "NO_RESPONSE" }));
+    expect(res.status).not.toBe("NO_RESPONSE");
+    expect(res.status).toBeGreaterThanOrEqual(400);
+    expect(res.status).toBeLessThan(500);
+  });
+
   it("register rejects an operator object as email", async () => {
     const res = await request(app).post("/register").send({ name: "x", email: { $gt: "" }, password: "p", address: "a" });
     expect(res.status).toBe(400);

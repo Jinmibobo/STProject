@@ -1,0 +1,22 @@
+Mutants scored: 392 (+1 invalid)  detected (killed+timeout): 243
+Not detected: EQ=27 UR=25 DS=7 IO=5 GAP=85
+Raw mutation score:                    62.0%
+Adjusted (excl. equivalent+unreachable): 71.5%
+Adjusted, counting DS+IO as covered elsewhere: 75.0%
+
+  4  DS | 404 branch unreachable because of D10 (crash before null check)
+  2  DS | login error branch only reachable via D20 (which throws)
+  1  DS | query is already wrong (D2): the filter is dropped either way
+  1  EQ | `ref` is unused (the code never calls populate())
+  2  EQ | `required` on a field that has a default value
+ 13  EQ | console.log removed (output is not part of the contract)
+  1  EQ | description `{}` becomes Mixed, which still stores strings
+  3  EQ | dotenv re-load removed (env already loaded by app/test setup)
+  1  EQ | first `required` on email is overridden by a duplicate key on line 16 (code smell)
+  2  EQ | redundant email pre-check: the schema validator rejects the same inputs with 400 (answers the TODO in users.js)
+  4  EQ | redundant re-check: auth middleware already proved the user exists
+ 85  GAP | UNCLASSIFIED: inspect and add a test
+  5  IO | unique index / collection name: only observable with real MongoDB
+  6  UR | catch around code that cannot throw synchronously
+ 13  UR | dead duplicate GET /user/:userID route (D17)
+  6  UR | else-branch after an existence check that cannot fail post-auth

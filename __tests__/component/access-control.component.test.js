@@ -83,6 +83,13 @@ describe("Access-control decision table", () => {
     if (body) r = r.send(body());
     const res = await r;
     expect(res.status).toBe(expected);
+    // Error-contract oracle (QR1), added after mutation testing showed that
+    // emptying any error body survived: refusals must carry a message.
+    // 401 is excluded because of known defect D14 (plain-text body).
+    if (expected >= 400 && expected !== 401) {
+      expect(typeof res.body.message).toBe("string");
+      expect(res.body.message.length).toBeGreaterThan(0);
+    }
   });
 
   it("a denied update leaves the order unchanged [SR4]", async () => {
@@ -95,6 +102,50 @@ describe("Access-control decision table", () => {
   it("a denied delete leaves the order in place [SR4]", async () => {
     await request(ctx.app).delete(`/order/${target.id}`).set(authFor(ctx.bob));
     expect(fake.all(fake.Order).map((o) => o.id)).toContain(target.id);
+  });
+
+  // Multi-order fixtures, added after mutation testing: with only ONE order
+  // in the store, replacing a lookup such as findOne({_id: id}) with
+  // findOne({}) still found the right order, so those mutants survived.
+  describe("with several orders owned by different users", () => {
+    let bobsOrder;
+    beforeEach(async () => {
+      fake.reset();
+      ctx = await setup();
+      bobsOrder = await seedOrder(ctx.bob, { description: "{Test Order} bob" });   // stored FIRST
+      target = await seedOrder(ctx.alice, { description: "{Test Order} alice" });
+    });
+
+    it("another user cannot update the target even when they own an older order [SR4]", async () => {
+      const res = await request(ctx.app).put("/order").set(authFor(ctx.bob))
+        .send({ _id: target.id, description: "hijacked" });
+      expect(res.status).toBe(403);
+      expect(fake.all(fake.Order).find((o) => o.id === target.id).description).toBe("{Test Order} alice");
+    });
+
+    it("another user cannot delete the target even when they own an older order [SR4]", async () => {
+      const res = await request(ctx.app).delete(`/order/${target.id}`).set(authFor(ctx.bob));
+      expect(res.status).toBe(403);
+      expect(fake.all(fake.Order).map((o) => o.id)).toContain(target.id);
+    });
+
+    it("GET /order/:id returns exactly the requested order [FR6]", async () => {
+      const res = await request(ctx.app).get(`/order/${target.id}`).set(authFor(ctx.alice));
+      expect(res.body._id).toBe(target.id);
+    });
+
+    it("admin's /orders/user/:id returns only that user's orders [FR7]", async () => {
+      const res = await request(ctx.app).get(`/orders/user/${ctx.alice.id}`).set(authFor(ctx.admin));
+      expect(res.body.map((o) => o._id)).toEqual([target.id]);
+    });
+
+    it("an owner's update changes the requested order and no other [FR6]", async () => {
+      const res = await request(ctx.app).put("/order").set(authFor(ctx.alice))
+        .send({ _id: target.id, description: "{Test Order} edited" });
+      expect(res.body._id).toBe(target.id);
+      expect(res.body.description).toBe("{Test Order} edited"); // response is the UPDATED order
+      expect(fake.all(fake.Order).find((o) => o.id === bobsOrder.id).description).toBe("{Test Order} bob");
+    });
   });
 
   it("/orders/all never returns another user's orders [SR4]", async () => {

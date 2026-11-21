@@ -1,87 +1,92 @@
-# Performance test focuses into measuring the times
-# of the most commonly used operations in the API.
-# For simplicity (to avoid multiple users addition, etc),
-# we have omitted user deletion as this is a rare operation,
-# but it can be easily added to the scenarios.
+# Steady-load performance test for PR1-PR3 (docs/requirements.md).
+#
+# Fixed in LO3 (defect D19): the supplied profile called /users/register,
+# /users/login and /orders, none of which exist, so every timed request was
+# a 404. All URLs below are real routes, every request is NAMED so
+# metrics-by-endpoint reports one latency distribution per operation, and
+# each virtual user registers its own throw-away account so scenarios no
+# longer depend on running order (the old profile shared one account, so
+# most registrations were 409s).
+#
+# Run:    npm run performance          (writes performance.json)
+# Check:  npm run performance:check    (PASS/FAIL against PR1-PR3)
 config:
   target: "http://localhost:3000"
   phases:
-    - duration: 10
+    - name: warm-up
+      duration: 10
+      arrivalRate: 2
+    - name: steady-10rps          # the load PR1-PR3 are specified at
+      duration: 60
       arrivalRate: 10
   processor: "./performance-helper.js"
   plugins:
     metrics-by-endpoint:
-      # Group metrics by request name rather than URL.
-      # To focus per-scenario, set this to false.
       useOnlyRequestNames: true
- 
+
 scenarios:
-  - name: "Check API"
+  - name: "Health check"
+    weight: 3
     flow:
       - get:
           url: "/"
+          name: "GET /"
 
-  - name: "Register User"
-    arrivalRate: 1
+  - name: "Register, log in and run the order lifecycle"
+    weight: 7
     flow:
       - post:
-          url: "/users/register"
+          url: "/register"
+          name: "POST /register"
           beforeRequest: generateSignupData
           json:
             name: "{{ name }}"
             email: "{{ email }}"
             password: "{{ password }}"
-            role: "{{ role }}"
             address: "{{ address }}"
-
-  - name: "Login user and apply multiple order actions"
-    flow:
       - post:
-          url: "/users/login"
-          beforeRequest: generateLoginData
+          url: "/login"
+          name: "POST /login"
           json:
             email: "{{ email }}"
             password: "{{ password }}"
           capture:
             - json: "$.accessToken"
               as: "accessToken"
-
-      # Order placement.
       - post:
           url: "/order"
+          name: "POST /order"
           beforeRequest: generateOrderData
           headers:
-            Authorization: 'Bearer {{ accessToken }}'
+            Authorization: "Bearer {{ accessToken }}"
           json:
             type: "{{ type }}"
             description: "{{ description }}"
           capture:
             - json: "$._id"
               as: "orderID"
-
-      # Access actions.
       - get:
-          url: "/users"
+          url: "/orders/all"
+          name: "GET /orders/all"
           headers:
-            Authorization: 'Bearer {{ accessToken }}'
-
+            Authorization: "Bearer {{ accessToken }}"
       - get:
-          url: "/orders"
+          url: "/order/{{ orderID }}"
+          name: "GET /order/:id"
           headers:
-            Authorization: 'Bearer {{ accessToken }}'
-
-      # Modification/Deletion Actions.
+            Authorization: "Bearer {{ accessToken }}"
       - put:
           url: "/order"
+          name: "PUT /order"
           beforeRequest: generateUpdatedOrderData
           headers:
-            Authorization: 'Bearer {{ accessToken }}'
+            Authorization: "Bearer {{ accessToken }}"
           json:
             _id: "{{ orderID }}"
             type: "{{ type }}"
             description: "{{ description }}"
-       
       - delete:
           url: "/order/{{ orderID }}"
+          name: "DELETE /order/:id"
           headers:
-            Authorization: 'Bearer {{ accessToken }}'
+            Authorization: "Bearer {{ accessToken }}"

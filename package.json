@@ -11,12 +11,16 @@
     "test-api-simple": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config -- __tests__/api/api.users-simple.test.js --forceExit",
     "test-api-generic": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config -- __tests__/api/api.users-generic.test.js --forceExit",
     "test": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config  --forceExit && node db-cleanup.js",
-    "performance": "artillery run __tests__/performance/performance-test.yml --output performance.json && node db-cleanup.js",
-    "report": "artillery report --output performance.html performance.json",
+    "performance": "npx -y artillery@2 run __tests__/performance/performance-test.yml --output performance.json && node db-cleanup.js",
+    "report": "npx -y artillery@2 report --output performance.html performance.json",
     "test:unit": "jest -c jest.unit.config.js",
     "test:coverage": "jest -c jest.unit.config.js --coverage",
     "test:integration": "jest -c jest.integration.config.js --runInBand",
-    "test:system": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config  --forceExit && node db-cleanup.js"
+    "test:system": "DOTENV_CONFIG_PATH=.env jest --setupFiles dotenv/config  --forceExit && node db-cleanup.js",
+    "test:mutation": "stryker run",
+    "performance:stress": "npx -y artillery@2 run __tests__/performance/stress-test.yml --output stress.json && node db-cleanup.js",
+    "performance:check": "node scripts/check-performance.js performance.json",
+    "test:coverage:all": "jest -c jest.all.config.js --runInBand --coverage"
   },
   "keywords": [
     "software",
@@ -45,6 +49,9 @@
     "mongoose": "^6.10.0"
   },
   "devDependencies": {
+    "@stryker-mutator/core": "^10.1.1",
+    "@stryker-mutator/jest-runner": "^10.1.1",
+    "fast-check": "^4.10.3",
     "mongodb-memory-server": "^9.5.0",
     "supertest": "^7.3.2"
   }

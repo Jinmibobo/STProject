@@ -25,6 +25,11 @@ describe("User schema", () => {
     }
   );
 
+  it("reports the custom message when email is missing", () => {
+    const data = validUser(); delete data.email;
+    expect(new User(data).validateSync().errors.email.message).toBe("email not provided");
+  });
+
   it("normalises email to lower case and trims it [DR1]", () => {
     const u = new User({ ...validUser(), email: "  Alice@Test.COM  " });
     expect(u.email).toBe("alice@test.com");

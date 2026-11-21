@@ -67,6 +67,7 @@ describe("authenticateToken - token presence and format [SR1]", () => {
     const spy = jest.spyOn(User, "findOne");
     const r = await run(header);
     expect(r).toMatchObject({ outcome: "response", status: 403 });
+    expect(r.body.message).toMatch(/unauthori[sz]ed/i);
     expect(spy).not.toHaveBeenCalled(); // rejected before touching the DB
   });
 });
@@ -76,6 +77,7 @@ describe("authenticateToken - token bound to a live user [SR2, SR3]", () => {
     jest.spyOn(User, "findOne").mockReturnValue(Promise.resolve(null));
     const r = await run(`Bearer ${jwt.sign({ id: USER_ID }, SECRET)}`);
     expect(r).toMatchObject({ outcome: "response", status: 403 });
+    expect(r.body.message).toMatch(/unauthori[sz]ed/i);
   });
 
   it("calls next() and takes the role from the database, not the token [SR3]", async () => {

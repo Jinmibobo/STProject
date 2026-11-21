@@ -1,0 +1,33 @@
+# Stress / capacity probe (supports LO4): ramps arrivals from 10/s to 60/s so
+# the latency "knee" can be located. Not judged against PR1-PR3 directly.
+# Run: npm run performance:stress
+config:
+  target: "http://localhost:3000"
+  phases:
+    - name: ramp
+      duration: 60
+      arrivalRate: 10
+      rampTo: 60
+  processor: "./performance-helper.js"
+  plugins:
+    metrics-by-endpoint:
+      useOnlyRequestNames: true
+scenarios:
+  - name: "Login and place an order"
+    flow:
+      - post:
+          url: "/register"
+          name: "POST /register"
+          beforeRequest: generateSignupData
+          json: { name: "{{ name }}", email: "{{ email }}", password: "{{ password }}", address: "{{ address }}" }
+      - post:
+          url: "/login"
+          name: "POST /login"
+          json: { email: "{{ email }}", password: "{{ password }}" }
+          capture: [{ json: "$.accessToken", as: "accessToken" }]
+      - post:
+          url: "/order"
+          name: "POST /order"
+          beforeRequest: generateOrderData
+          headers: { Authorization: "Bearer {{ accessToken }}" }
+          json: { type: "{{ type }}", description: "{{ description }}" }

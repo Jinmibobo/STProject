@@ -13,7 +13,9 @@
 //   * filter keys that are not schema paths are DROPPED, so a filter on an
 //     unknown field matches every document;
 //   * an invalid ObjectId in an _id/ref filter throws a CastError;
-//   * findByIdAndUpdate does NOT run validators (Mongoose default);
+//   * findByIdAndUpdate does NOT run validators (Mongoose default) and
+//     returns the PRE-update document unless {new: true} is passed
+//     (gap found by mutation testing: the fake used to ignore `new`);
 //   * a unique-index clash on User.email throws an E11000-style error;
 //   * an exception thrown inside an exec(callback) callback escapes the
 //     request (Mongoose re-emits it outside the promise chain). The fake
@@ -138,15 +140,16 @@ const install = () => {
       })
     );
 
-    jest.spyOn(Model, "findByIdAndUpdate").mockImplementation((id, update) =>
+    jest.spyOn(Model, "findByIdAndUpdate").mockImplementation((id, update, options = {}) =>
       query(Model, () => {
         if (!mongoose.isValidObjectId(id)) throw castError(id, "_id");
         const doc = store.get(String(id));
         if (!doc) return null;
+        const before = Model.hydrate(doc.toObject());
         const { _id, ...rest } = update || {};
         doc.set(rest); // casts but does not validate, like Mongoose's default
         if (Model.schema.options.timestamps) doc.set("updatedAt", new Date(Date.now() + 1));
-        return doc;
+        return options && options.new ? doc : before;
       })
     );
 

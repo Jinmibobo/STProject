@@ -53,6 +53,53 @@ describe("Audit trail [QR3, SR4]", () => {
   });
 });
 
+// Added after mutation testing: removing or blanking most audit.record()
+// calls survived, because only login and access-denied events were checked.
+describe("Audit trail: every event type carries its key fields [QR3]", () => {
+  const jwt = require("jsonwebtoken");
+
+  it("user.registered", async () => {
+    const res = await request(ctx.app).post("/register").send({ name: "C", email: "carol@test.com", password: "p", address: "a" });
+    expect(audit.ofType("user.registered")).toEqual([expect.objectContaining({ userId: res.body._id, role: "User" })]);
+  });
+
+  it("login.failed (unknown email)", async () => {
+    await request(ctx.app).post("/login").send({ email: "nobody@test.com", password: "x" });
+    expect(audit.ofType("login.failed")).toEqual([expect.objectContaining({ reason: "unknown_email" })]);
+  });
+
+  it("login.succeeded", async () => {
+    await request(ctx.app).post("/login").send({ email: "alice@test.com", password: PASSWORD });
+    expect(audit.ofType("login.succeeded")).toEqual([expect.objectContaining({ userId: ctx.alice.id, role: "User" })]);
+  });
+
+  it("order.created / order.updated / order.deleted", async () => {
+    const c = await request(ctx.app).post("/order").set(authFor(ctx.alice)).send({ type: "Box2" });
+    await request(ctx.app).put("/order").set(authFor(ctx.alice)).send({ _id: c.body._id, description: "d" });
+    await request(ctx.app).delete(`/order/${c.body._id}`).set(authFor(ctx.alice));
+    expect(audit.ofType("order.created")).toEqual([expect.objectContaining({ orderId: c.body._id, userId: ctx.alice.id, boxType: "Box2" })]);
+    expect(audit.ofType("order.updated")).toEqual([expect.objectContaining({ orderId: c.body._id, by: ctx.alice.id, fields: ["_id", "description"] })]);
+    expect(audit.ofType("order.deleted")).toEqual([expect.objectContaining({ orderId: c.body._id, by: ctx.alice.id })]);
+  });
+
+  it("user.deleted", async () => {
+    await request(ctx.app).delete(`/user/${ctx.bob.id}`).set(authFor(ctx.admin));
+    expect(audit.ofType("user.deleted")).toEqual([expect.objectContaining({ userId: ctx.bob.id, by: ctx.admin.id })]);
+  });
+
+  it("auth.token_rejected records the reason", async () => {
+    await request(ctx.app).get("/me").set({ Authorization: `Bearer ${jwt.sign({ id: ctx.alice.id }, "wrong")}` });
+    expect(audit.ofType("auth.token_rejected")).toEqual([expect.objectContaining({ reason: "JsonWebTokenError" })]);
+  });
+
+  it("auth.unknown_user for a valid token of a deleted user", async () => {
+    const token = authFor(ctx.bob);
+    await request(ctx.app).delete(`/user/${ctx.bob.id}`).set(authFor(ctx.admin));
+    await request(ctx.app).get("/me").set(token);
+    expect(audit.ofType("auth.unknown_user")).toEqual([expect.objectContaining({ userId: ctx.bob.id })]);
+  });
+});
+
 describe("Order conservation property [DR2] (randomised, seeded)", () => {
   // Property: after ANY sequence of creates and deletes,
   //   #order.created - #order.deleted == #orders stored,

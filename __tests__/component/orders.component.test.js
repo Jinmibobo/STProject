@@ -31,6 +31,7 @@ describe("Order lifecycle [FR5, FR6]", () => {
 
     const gone = await request(ctx.app).get(`/order/${id}`).set(auth);
     expect(gone.status).toBe(404);
+    expect(gone.body.message).toBe("No order found.");
   });
 
   it("defaults type to Box1 [FR5]", async () => {

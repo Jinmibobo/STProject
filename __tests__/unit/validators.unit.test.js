@@ -25,7 +25,11 @@ describe("isValidEmail [FR2] - equivalence partitions", () => {
     ["I6 whitespace inside", "ali ce@test.com"],
     ["I7 leading whitespace", " alice@test.com"],
     ["I8 two @", "a@b@test.com"],
-    ["I9 below minimal length (a@.c)", "a@.c"]
+    ["I9 below minimal length (a@.c)", "a@.c"],
+    // I10/I11 added after mutation testing: removing the regex's `$` anchor
+    // survived because no partition had trailing content after the TLD.
+    ["I10 trailing whitespace", "alice@test.com "],
+    ["I11 trailing text after a space", "alice@test.com extra"]
   ])("rejects %s: %j", (_p, input) => {
     expect(isValidEmail(input)).toBe(false);
   });

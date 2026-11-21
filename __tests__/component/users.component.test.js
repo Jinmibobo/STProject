@@ -41,12 +41,14 @@ describe("POST /register [FR1, FR2]", () => {
   ])("rejects %s with 400 [FR2]", async (_c, over) => {
     const res = await request(ctx.app).post("/register").send(newUser(over));
     expect(res.status).toBe(400);
+    expect(res.body.message.length).toBeGreaterThan(0);
     expect(fake.all(fake.User)).toHaveLength(4); // nothing was stored
   });
 
   it("rejects a duplicate email with 409 [FR2]", async () => {
     const res = await request(ctx.app).post("/register").send(newUser({ email: "alice@test.com" }));
     expect(res.status).toBe(409);
+    expect(res.body.message).toBe("User Exists.");
   });
 
   // D3: the existence check uses the raw email but the schema lower-cases it,
@@ -79,17 +81,20 @@ describe("POST /login [FR3]", () => {
     expect(claims.id).toBe(ctx.alice.id);
     expect(claims.exp - claims.iat).toBe(86400);
     expect(res.body.user).toEqual({ id: ctx.alice.id, email: "alice@test.com", role: "User", name: "Alice" });
+    expect(res.body.message).toMatch(/success/i);
   });
 
   it("401 with accessToken null on a wrong password [FR3]", async () => {
     const res = await request(ctx.app).post("/login").send({ email: "alice@test.com", password: "nope" });
     expect(res.status).toBe(401);
     expect(res.body.accessToken).toBeNull();
+    expect(res.body.message).toMatch(/password/i);
   });
 
   it("404 for an unknown email [FR3]", async () => {
     const res = await request(ctx.app).post("/login").send({ email: "nobody@test.com", password: PASSWORD });
     expect(res.status).toBe(404);
+    expect(res.body.message).toMatch(/not found/i);
   });
 
   // D5: bcrypt.compareSync(undefined, hash) throws inside the exec() callback,
@@ -120,6 +125,7 @@ describe("/me [FR4]", () => {
   it("refuses a role change with 403 and leaves the role intact [FR4, SR7]", async () => {
     const res = await request(ctx.app).put("/me").set(authFor(ctx.alice)).send({ role: "Admin" });
     expect(res.status).toBe(403);
+    expect(res.body.message).toMatch(/role/i);
     expect(fake.all(fake.User).find((u) => u.id === ctx.alice.id).role).toBe("User");
   });
 

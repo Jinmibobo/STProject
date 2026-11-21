@@ -1,0 +1,15 @@
+fast-check fuzzing of POST /login (seed 20261121, component level, fake store)
+
+1) Generic body fuzzing, run with FUZZ_STRICT=true (known-defect exclusion off):
+    Property failed after 3 tests
+    Counterexample: [{"email":[]},"ORDER"]
+    Shrunk 4 time(s)
+   -> an array email makes the user lookup fail; the handler's error branch
+      references an undefined variable `err` (D20) and the request is never answered.
+
+2) Targeted property: real email, fuzzed password:
+    Property failed after 2 tests
+    Counterexample: [0]
+    Shrunk 1 time(s)
+   -> any NON-STRING password (not only a missing one) makes bcrypt.compareSync
+      throw inside the exec callback (D5 widened).
