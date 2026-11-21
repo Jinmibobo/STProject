@@ -1,0 +1,5 @@
+bcrypt cost 8, 200 samples each (linux/x64, node v22.23.5)
+hashSync    mean 14.24 ms  95% CI [14.01, 14.47]
+compareSync mean 14.22 ms  95% CI [13.99, 14.45]
+Predicted ceiling (event loop fully busy with bcrypt): 35.1 new users/s  95% bootstrap CI [34.6, 35.9]
+Compare with the knee observed in the stress ramp (docs/evidence/stress-knee.txt).

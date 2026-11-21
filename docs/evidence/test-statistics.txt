@@ -1,0 +1,16 @@
+1. Mutation score (Wilson 95% CI)
+   raw      328/392 = 83.7%  [79.7%, 87.0%]
+   adjusted 328/340 = 96.5%  [93.9%, 98.0%]  (equivalent + unreachable removed)
+
+2. Fuzzing (rule of three, 95% upper bound on per-request violation rate under the generator's distribution)
+   0 violations in 1350 requests (login P1 excluded: known D5)  -> < 0.2% overall; 0 in 150 per endpoint -> < 2.0% per endpoint
+
+3. Flakiness (rule of three)
+   20 consecutive green runs of the unit+component suite -> P(flaky failure per run) < 15.0%
+
+4. Capture-recapture (Chapman estimator), A = specification-based tests, B = generic oracles
+   A found 14, B found 5, both 2; distinct observed 17
+   estimated total 29.0 (sd 9.5), 95% interval [17, 48]
+   -> estimated undetected functional defects: 12 (interval 0 to 31)
+   Assumes the two families detect independently. They do not (A finds semantic faults, B finds crash/contract faults),
+   which shrinks the overlap and biases the estimate UPWARDS; read it as a pessimistic bound, not a forecast.

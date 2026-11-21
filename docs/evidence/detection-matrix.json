@@ -1,0 +1,22 @@
+{
+  "_doc": "Which technique family DETECTS each functional defect today (not only which found it first). A = specification-based tests written from the requirements (EP/BVA, decision table, state-based, scenario, integration examples). B = generic oracles that know nothing about individual requirements (runtime invariants, fuzzing, fault injection, property tests). Static/analysis-only (D17, D21), performance (D22) and test-asset (D18, D19) findings are excluded because neither family could detect them.",
+  "defects": {
+    "D1":  { "A": true,  "B": true,  "why": "users: 'never returns the password hash'; INV-1 on every response" },
+    "D2":  { "A": true,  "B": false, "why": "users: 'returns the requested user'; returns 200 with valid JSON, so no generic oracle fires" },
+    "D3":  { "A": true,  "B": false, "why": "EP case-variant email partition" },
+    "D4":  { "A": true,  "B": false, "why": "scenario: change password then log in" },
+    "D5":  { "A": true,  "B": true,  "why": "robustness example; fuzzing counterexample password=0" },
+    "D6":  { "A": false, "B": true,  "why": "fault injection on the auth lookup" },
+    "D7":  { "A": true,  "B": false, "why": "EP on the Authorization header" },
+    "D8":  { "A": true,  "B": false, "why": "negative example: malformed email on update" },
+    "D9":  { "A": true,  "B": false, "why": "state-based: delete missing user (400 + message satisfies fuzz properties)" },
+    "D10": { "A": true,  "B": false, "why": "state-based invalid transitions (400 + message satisfies fuzz properties)" },
+    "D11": { "A": true,  "B": false, "why": "EP on enum at update; accepted silently" },
+    "D12": { "A": true,  "B": false, "why": "security example: reassign owner; 201 looks healthy" },
+    "D13": { "A": true,  "B": false, "why": "robustness example (fuzzer only sends valid JSON)" },
+    "D14": { "A": false, "B": true,  "why": "INV-3 (access table deliberately skips 401)" },
+    "D15": { "A": true,  "B": false, "why": "integration security example; fuzz operator finding was a fake-store artefact" },
+    "D16": { "A": true,  "B": false, "why": "integration example: delete user then count orders" },
+    "D20": { "A": false, "B": true,  "why": "fault injection on every handler" }
+  }
+}

@@ -1,0 +1,1 @@
+Health check latency while 8 registrations run (sync bcrypt), 3 runs: 135, 153, 127 ms; warmed-up baseline < 20 ms. Predicted from bcrypt alone: 8 x ~14 ms = 112 ms.
