@@ -67,9 +67,11 @@ visible and is checked on every run. Each such test names its defect ID
    concurrency and DR3 rely on the integration suite. There is a risk the fake
    *agrees with the code but not with MongoDB*. The integration tests that
    re-check D2 and D11 against a real database exist to control that risk.
-2. **The integration suite has not yet been run in CI**, because it needs
-   MongoDB. Its four `.failing` tests are *predictions* from code review and the
-   Mongoose source, not observations, until it runs.
+2. **Predictions had to be checked against the real thing.** Four integration
+   tests encoded defects predicted from code review and the Mongoose source.
+   Run against a real MongoDB, all four behaved as predicted (8/8), so D15 and
+   D16 are confirmed. The suite is not yet in CI, so it only protects against
+   regressions when someone runs it.
 3. **Performance targets are assumptions** (A3). In-process latency sampling
    has no network, no real DB and no concurrency, so it only catches gross
    regressions. Results against PR1–PR3 need Artillery against the

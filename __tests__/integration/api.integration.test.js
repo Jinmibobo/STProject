@@ -6,9 +6,10 @@
 // cross-collection effects (DR1, DR3, SR8, FR11, D2).
 //
 // Run with: npm run test:integration
-// NOTE: tests marked .failing are PREDICTED defects derived from code
-// review and the Mongoose 6 source; a "should have failed" report from Jest
-// means the prediction was wrong and the docs must be updated.
+// NOTE: tests marked .failing record defects first PREDICTED from code
+// review and the Mongoose 6 source. All four were confirmed against a real
+// MongoDB (docs/evidence/integration-run.txt). A "should have failed" report
+// from Jest means a defect has been fixed: remove the marker.
 const mongoose = require("mongoose");
 const request = require("supertest");
 const bcrypt = require("bcrypt");
@@ -84,7 +85,7 @@ describe("Unique email under concurrency [DR1]", () => {
 });
 
 describe("Query-operator injection [SR8]", () => {
-  // Predicted defect D15: the login handler passes req.body.email straight
+  // Defect D15 (predicted, confirmed against MongoDB): the login handler passes req.body.email straight
   // into findOne, so {"$ne": null} matches the first user in the collection.
   // An attacker who knows (or guesses) any user's password can log in
   // without knowing that user's email.
@@ -117,7 +118,7 @@ describe("Real-database confirmations of component-level findings", () => {
     expect((await Order.findById(o.id).lean()).type).toBe("Box1");
   });
 
-  // Requirement ambiguity A2 / predicted D16: deleting a user leaves their
+  // Requirement ambiguity A2 / D16 (predicted, confirmed against MongoDB): deleting a user leaves their
   // orders behind with a dangling owner reference.
   it.failing("deleting a user leaves no orphaned orders [DR3, A2, D16]", async () => {
     const admin = await seed("admin@test.com", "Admin");

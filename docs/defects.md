@@ -1,10 +1,11 @@
 # Defect Log
 
 **Status key.** **Confirmed** means a test reproduces the defect in the
-unit/component suite. **Predicted** means it is inferred from code review and
-the Mongoose 6 source, with an integration test written but not yet run
-against MongoDB. **Test asset** means the defect is in the supplied tests or
-tools, not the product.
+unit/component suite. **Confirmed (integration)** means the defect was first
+predicted from code review and the Mongoose 6 source, then confirmed by the
+integration suite against a real MongoDB (`docs/evidence/integration-run.txt`).
+**Test asset** means the defect is in the supplied tests or tools, not the
+product.
 
 Each product defect has a test that asserts the *required* behaviour and is
 marked `it.failing`. When the defect is fixed, that test starts failing as a
@@ -26,8 +27,8 @@ signal to remove the marker.
 | D12 | SR9 | High | Confirmed | The owner can reassign an order to another user (`{user: <id>}`) or orphan it | Whole body passed to `findByIdAndUpdate` (mass assignment) (`orders.js`) | `orders`: "cannot reassign" |
 | D13 | QR1 | Low | Confirmed | Malformed JSON gets an HTML error page | No JSON error handler after `express.json()` (`app.js`) | `robustness` |
 | D14 | QR1 | Low | Confirmed | A missing token gets plain-text `Unauthorized` rather than JSON | `res.sendStatus(401)` (`auth.js`) | `instrumentation`: INV-3 |
-| D15 | SR8 | High | Predicted | `POST /login {email: {"$ne": null}, password: <any user's password>}` logs in as the first user | Unvalidated body value used as a query filter (`users.js`) | `integration` |
-| D16 | DR3 | Medium | Predicted | Deleting a user leaves their orders behind | No cascade (`users.js`). See ambiguity A2 | `integration` |
+| D15 | SR8 | High | Confirmed (integration) | `POST /login {email: {"$ne": null}, password: <any user's password>}` logs in as the first user | Unvalidated body value used as a query filter (`users.js`) | `integration` |
+| D16 | DR3 | Medium | Confirmed (integration) | Deleting a user leaves their orders behind | No cascade (`users.js`). See ambiguity A2 | `integration` |
 | D17 | QR4 | Low | Confirmed | Second `GET /user/:userID` handler (lines 220–234) can never run | Duplicate route registration (`users.js`). Found from the coverage report | coverage report |
 | D18 | (test asset) | Medium | Confirmed | Supplied system tests pass vacuously: their only `expect` sits inside `.catch()`, so a 2xx response asserts nothing. E.g. "should hit admin user error" passes *because of* D2. There is also a placeholder `expect(true).toEqual(true)` | Missing `expect.assertions(n)` or `rejects` (`__tests__/api/*`) | `users`: "baseline test … actually asserts something" |
 | D19 | (test asset) | Medium | Confirmed by review | The Artillery profile calls `/users/register`, `/users/login` and `/orders`, none of which exist, so performance runs measure 404s | Stale URLs (`performance-test.yml`) | review; to fix under LO3 |

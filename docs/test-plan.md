@@ -26,7 +26,7 @@ the tests found. New requirements enter as failing tests first.
 | Unit | `npm run test:unit` | nothing | 69 | |
 | Component | (same command) | nothing | 104 | ≈ 2 s total |
 | Coverage | `npm run test:coverage` | nothing | the two above | ≈ 3 s |
-| Integration | `npm run test:integration` | MongoDB (auto-downloaded by mongodb-memory-server, or `TEST_DB_URI`) | 8 | not yet run |
+| Integration | `npm run test:integration` | MongoDB (auto-downloaded by mongodb-memory-server, or `TEST_DB_URI`) | 8 | < 1 s (`docs/evidence/integration-run.txt`) |
 | System | `npm run test:system` | running server + MongoDB | 42 supplied | unchanged |
 | Performance | `npm run performance` | running server | Artillery profile | unchanged (see D19) |
 
@@ -45,8 +45,8 @@ are known-defect tests**; statements 92.2 %, branches 90.2 %.
 | 4 | FR3–FR8, SR4–SR9, RR1–RR4 need the full stack | Built the **fake store** (real schemas, in-memory persistence). Added the `access-control` decision table (38), `users` (27), `orders` (11) and `robustness` (9) | **Found D1–D5, D8–D13.** Coverage exposed the dead duplicate route **D17**. Replaying a baseline test proved **D18** |
 | 5 | **New requirement FR11**: orders must carry timestamps (motivated by the instrumentation evaluation: without timestamps, order tracking can't show *when* something happened) | Wrote two FR11 tests **first**. Red run: `docs/evidence/tdd-fr11-red.txt` (2 failed). Then added `timestamps: true` to the Order schema. Green run: `tdd-fr11-green.txt` | The change rippled through the tests: the fake store had to emulate Mongoose's pre-save timestamp hook (a test-infrastructure change), and an integration test was added to check `updatedAt` advances in a real DB, which the fake only approximates |
 | 6 | QR3, SR6, DR2: properties that hold across *all* requests | Instrumentation (see `instrumentation.md`) plus `instrumentation` tests (17): tracing, audit, a seeded randomised **order-conservation property**, invariants INV-1..3, the diagnostics endpoint | The property test **found a bug in my own audit module** (an order's `type` overwrote the event type). Fixed, with a regression test. INV-1 confirmed D1 on all 3 endpoints at once. INV-3 **found D14** |
-| 7 | Things the fake can't reproduce (operators, indexes, concurrency, other collections) | `integration/api` (8 tests) with real MongoDB | Written. **Predicts D15, D16** and re-checks D2/D11 against a real DB. *Not yet executed* (needs MongoDB) |
-| next | LO3 / LO4 | Run integration in CI; fix the Artillery profile (D19) and measure PR1–PR3; fix defects test-first (each `.failing` test is already the red test); mutation testing (Stryker) to measure how well the tests detect faults | |
+| 7 | Things the fake can't reproduce (operators, indexes, concurrency, other collections) | `integration/api` (8 tests) with real MongoDB | Four tests encoded *predictions* made from code review and the Mongoose source. Run against a local MongoDB: **8/8 as predicted**, so D15 and D16 are confirmed and D2/D11 are re-confirmed outside the fake (`integration-run.txt`) |
+| next | LO3 / LO4 | Add the integration suite to the CI pipeline; fix the Artillery profile (D19) and measure PR1–PR3; fix defects test-first (each `.failing` test is already the red test); mutation testing (Stryker) to measure how well the tests detect faults | |
 
 ## 4. Traceability matrix
 
@@ -65,7 +65,7 @@ no test yet.
 | FR7 | access table (admin rows) | Pass, except **D2** |
 | FR8 | access table; component/users (delete user, admin protected) | Pass, except **D9** |
 | FR9, FR10 | component/robustness; system | Pass |
-| FR11 | component/orders ×2 (TDD); integration ×2 | Pass (component); Pending (integration) |
+| FR11 | component/orders ×2 (TDD); integration ×2 | Pass (component and integration) |
 | SR1 | unit/auth (9 token cases); access table (anon rows) | Pass, except **D7** |
 | SR2 | unit/auth; component/users (token dies with user) | Pass |
 | SR3 | unit/auth (forged role claim ignored) | Pass |
@@ -73,16 +73,16 @@ no test yet.
 | SR5 | component/users (hash on register) | Pass, except **D4** (update) |
 | SR6 | component/users; INV-1 on every response | **Defect D1** |
 | SR7 | component/users (role change refused) | Pass; **A1 open** |
-| SR8 | integration (operator payloads) | Pending, **D15 predicted** |
+| SR8 | integration (operator payloads) | **Defect D15** (login); register safe |
 | SR9 | component/orders (create binding; reassignment) | **Defect D12** |
 | RR1 | component/orders (GET 404); users | Partly: **D2, D9, D10** |
 | RR2 | component/orders (malformed id → 400) | Pass |
 | RR3 | component/robustness (bad JSON → 400, large body) | Pass, except **D5** |
 | RR4 | component/robustness (DB down in handler ×3); unit/auth | Pass, except **D6**; start-up exit is a **Gap** |
 | RR5 | unit/models (enum); component/orders (create) | Pass, except **D11** (update) |
-| DR1 | unit/models (lower-case and trim); integration (concurrent registration) | **D3**; Pending |
+| DR1 | unit/models (lower-case and trim); integration (concurrent registration) | **D3**; concurrent registration Pass |
 | DR2 | component/orders (binding); property test ×5 seeds; INV-2 | Pass |
-| DR3 | integration | Pending, **D16 predicted** |
+| DR3 | integration | **Defect D16** |
 | PR1 | component/instrumentation (in-process p95, indicative) | Indicative pass; Artillery **Gap (D19)** |
 | PR2, PR3 | none | **Gap**: planned for LO3 once D19 is fixed |
 | QR1 | INV-3; component/robustness | **D13, D14** |
@@ -99,17 +99,19 @@ no test yet.
 * Each test level justifies its cost. The fast levels (≈ 2 s, no
   infrastructure) carry most of the checking, and the slow levels are kept
   for what only they can show.
-* The plan has already *paid for itself*: 17 product defects (15 confirmed,
-  2 predicted) and 2 test-asset defects. The supplied suite reported none of
+* The plan has already *paid for itself*: 17 product defects (15 found at unit or
+  component level, 2 predicted and then confirmed against real MongoDB) and
+  2 test-asset defects. The supplied suite reported none of
   them, and one of its tests passed *because of* a defect (D18).
 * Known defects are recorded in the suite itself (`it.failing`), so the plan
   and the code can't silently drift apart.
 
 **Weaknesses and omissions**
 
-1. **Execution risk on the integration level.** Four of its eight tests are
-   predictions, and until it runs in CI the security requirement SR8 is
-   effectively untested.
+1. **The integration level runs only locally so far.** It passed 8/8 against
+   a local MongoDB, confirming all four predicted defects, but it is not in
+   the CI pipeline yet, so nothing stops a later change from regressing SR8,
+   DR1 or DR3 unnoticed.
 2. **Fake-store fidelity.** Component results are only as good as the fake's
    model of Mongoose. Its fidelity rules are listed in the file header, and
    integration tests re-check the two defects that depend most on Mongoose

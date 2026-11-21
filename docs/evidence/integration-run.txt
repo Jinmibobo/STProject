@@ -1,0 +1,24 @@
+TEST_DB_URI="mongodb://localhost:27017/st-integration" npm run test:integration -- --verbose 2>&1 | tee docs/evidence/integration-run.txt
+
+> st-sample-project@0.1.0 test:integration
+> jest -c jest.integration.config.js --runInBand --verbose
+
+PASS integration __tests__/integration/api.integration.test.js
+  Persistence round trip [FR5, FR6, FR11]
+    ✓ an order placed through the API is stored with its owner and timestamps (53 ms)
+    ✓ updatedAt advances on update in the real database [FR11] (33 ms)
+  Unique email under concurrency [DR1]
+    ✓ two simultaneous registrations with one email store exactly one user (71 ms)
+  Query-operator injection [SR8]
+    ✓ login rejects a non-string email instead of evaluating it as a query [SR8, D15] (11 ms)
+    ✓ register rejects an operator object as email (3 ms)
+  Real-database confirmations of component-level findings
+    ✓ GET /user/:id returns the requested user [FR7, D2] (12 ms)
+    ✓ an invalid box type cannot be persisted via update [RR5, D11] (10 ms)
+    ✓ deleting a user leaves no orphaned orders [DR3, A2, D16] (29 ms)
+
+Test Suites: 1 passed, 1 total
+Tests:       8 passed, 8 total
+Snapshots:   0 total
+Time:        0.611 s
+Ran all test suites.
