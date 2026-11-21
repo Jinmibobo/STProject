@@ -51,7 +51,7 @@ LO3 results are in `docs/test-results.md`.
 | 7 | Things the fake can't reproduce (operators, indexes, concurrency, other collections) | `integration/api` (8 tests) with real MongoDB | Four tests encoded *predictions* made from code review and the Mongoose source. Run against a local MongoDB: **8/8 as predicted**, so D15 and D16 are confirmed and D2/D11 are re-confirmed outside the fake (`integration-run.txt`) |
 | 8 (LO3) | Measuring adequacy: 92 % coverage but a **62 % mutation score** | Mutation testing (Stryker). Then error-contract oracles, audit assertions, multi-order fixtures, fault injection on all 13 handlers, fixed the fake's `{new}` handling, added the missing email partitions, and fuzzing with fast-check (12). Fixed the Artillery profile (D19) and added `check-performance.js` | Mutation score rose to **83.7 %** (96.5 % adjusted), with 0 genuine gaps left. **Found D20 and D21; widened D5.** See `test-results.md` |
 | 9 (LO4) | Evaluating the process: how confident can we be? | Statistics scripts (`test-statistics.js`, `perf-stats.js`, `bench-bcrypt.js`); 20 repeated runs for flakiness; D22 event-loop regression test | See `test-evaluation.md`. **Found D23** in my own instrumentation |
-| next | LO4 / LO5 | Add the integration suite to the CI pipeline; measure PR1–PR3 with the fixed profile; fix defects test-first (each `.failing` test is already the red test); mutation testing (Stryker) to measure how well the tests detect faults | |
+| next | LO5 and beyond | Integration suite and mutation testing in CI; fix defects test-first (each `.failing` test is already the red test), starting with D15, D12, D4, D1, D5/D20, D22 | |
 
 ## 4. Traceability matrix
 
