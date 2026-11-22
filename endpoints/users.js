@@ -54,9 +54,9 @@ module.exports = (app) => {
     try{
       User.findOne({ email: req.body.email }).exec((error, user) => {
         if (error) {
+          console.log(error);
           res.status(500).send({
-            // eslint-disable-next-line no-undef -- known defect D20 (docs/defects.md): should be `error`
-            message: err
+            message: "Internal Server Error."
           });
           return;
         }
