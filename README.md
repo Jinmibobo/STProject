@@ -25,7 +25,9 @@ Evidence for the learning outcomes lives in `docs/`:
 | [`docs/instrumentation.md`](docs/instrumentation.md): logger, tracer, metrics, audit, invariants and their evaluation | LO2.3, LO2.4 |
 | [`docs/test-results.md`](docs/test-results.md): planned vs implemented, adequacy criteria, results, mutation analysis, defect yield | LO3 |
 | [`docs/test-evaluation.md`](docs/test-evaluation.md): gaps, targets, achieved vs target with confidence intervals, what is needed | LO4 |
-| [`docs/defects.md`](docs/defects.md): defects found, each linked to a test | LO2–LO4 |
+| [`docs/code-review.md`](docs/code-review.md): review criteria, 20 findings, review vs testing | LO5.1 |
+| [`docs/ci.md`](docs/ci.md): pipeline design, gates, automation, demo branches | LO5.2–5.4 |
+| [`docs/defects.md`](docs/defects.md): defects found, each linked to a test | LO2–LO5 |
 | `docs/evidence/`: raw test runs, coverage, TDD red/green runs, overhead benchmark | all |
 
 | Command | Runs | Needs |
@@ -123,6 +125,8 @@ The test suite contains setup and teardown logic, leaving the database in a clea
 However, in case you ended up with a database containing unwanted test entries, you can clean it all up by running `node db-cleanup.js`.
 
 ## Continuous Integration
+
+> **Updated for the coursework:** the pipeline is now `.github/workflows/ci.yml` (or the rewritten `.gitlab-ci.yml`), which uses a MongoDB service container and needs none of the runner setup below. See `docs/ci.md`. The original instructions are kept for reference.
 In order to setup the application for Continuous Integration tests execution (which are all tests, excluding the ones for performance), we have included some Docker files related to it to the project. However, you need to make a number of steps in order to prepare your project to CI/CD. We used `Gitlab CI` in order to do so, but you are free to choose another technology in case you want to do so:
 
 *Disclaimer: All actions are proposed in order to setup the project and are just suggestions. Since they require applying sudo permissions to processes. Use at your own risk and discretion. It is highly recommended not to do it on any device containing sensitive data.*
