@@ -1,45 +1,89 @@
-image: docker:latest
+# GitLab CI equivalent of .github/workflows/ci.yml (LO5).
+# Replaces the supplied pipeline, whose only test job had `allow_failure: true`
+# and so could never fail (defect D25; original kept in docs/evidence/).
+# Uses a MongoDB *service* instead of docker-in-docker, so it runs on GitLab's
+# shared runners without the privileged-runner setup the README described.
+default:
+  image: node:22
+  cache:
+    key: { files: [package-lock.json] }
+    paths: [.npm/]
+  before_script:
+    - npm ci --cache .npm --prefer-offline
 
-services:
-  - node
-  - mongo
-  - docker:dind
+stages: [static, test, system, nightly]
 
-stages:
-  - prepare_images
-  - setup_applications
-  - check_status
-  - test
-  - teardown_applications
-
-prepare_images:
-  stage: prepare_images
+lint-and-audit:
+  stage: static
   script:
-    - docker build -t sample .
-    - docker build -f TestDockerfile -t test .
+    - npm run lint
+    - npm run audit:ci
 
-setup_applications:
-  stage: setup_applications
-  script:
-    - docker-compose -f docker-compose.yml up -d
-
-check_status:
-  stage: check_status
-  script:
-    - docker inspect sample
-    - docker inspect mongo
-    - hostname
-    - docker ps -a
-
-test:
+unit:
   stage: test
-  allow_failure: true
   script:
-    docker run --network=mynetwork test
-  dependencies:
-    - prepare_images
+    - npm run test:coverage -- --ci
+  artifacts:
+    when: always
+    paths: [coverage/unit]
 
-teardown_applications:
-  stage: teardown_applications
+integration:
+  stage: test
+  services:
+    - name: mongo:7
+      alias: mongo
+  variables:
+    TEST_DB_URI: mongodb://mongo:27017/st-integration
   script:
-    - docker-compose -f docker-compose.yml down
+    - npm run test:coverage:all -- --ci
+  artifacts:
+    when: always
+    paths: [coverage/all]
+
+system-and-performance:
+  stage: system
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web"'
+  services:
+    - name: mongo:7
+      alias: mongo
+  script:
+    - |
+      cat > .env <<ENVEOF
+      BASE_URL="http://localhost"
+      PORT=3000
+      URL_POSTFIX=""
+      API_SECRET="${API_SECRET:-ci-only-not-a-real-secret}"
+      TEST_FLAG=true
+      DB_ENDPOINT="mongodb://mongo:27017/sampledb"
+      ENVEOF
+    - (LOG_LEVEL=warn LOG_FILE=server.log node server.js > server.out 2>&1 &)
+    - for i in $(seq 1 30); do curl -sf http://localhost:3000/ && break; sleep 1; done
+    - npm run test:system
+    - npx -y artillery@2 run __tests__/performance/performance-test.yml --output performance.json
+    - node scripts/check-performance.js performance.json
+    - node scripts/perf-stats.js performance.json || true
+  artifacts:
+    when: always
+    paths: [performance.json, server.log, server.out]
+
+mutation:
+  stage: nightly
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web"'
+  timeout: 30m
+  script:
+    - npm run test:mutation
+    - node scripts/classify-mutants.js reports/mutation/mutation.json
+  artifacts:
+    when: always
+    paths: [reports/mutation]
+
+flakiness:
+  stage: nightly
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule" || $CI_PIPELINE_SOURCE == "web"'
+  timeout: 30m
+  script:
+    - for i in $(seq 1 60); do npx jest -c jest.unit.config.js --ci --silent || { echo "flaky failure on run $i"; exit 1; }; done
+    - node scripts/test-statistics.js 60

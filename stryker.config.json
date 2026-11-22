@@ -8,7 +8,7 @@
   "reporters": ["clear-text", "progress", "html", "json"],
   "htmlReporter": { "fileName": "reports/mutation/mutation.html" },
   "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
-  "thresholds": { "high": 80, "low": 65, "break": null },
+  "thresholds": { "high": 80, "low": 65, "break": 80 },
   "timeoutMS": 5000,
   "concurrency": 4,
   "tempDirName": ".stryker-tmp"

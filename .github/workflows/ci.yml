@@ -1,0 +1,158 @@
+# Continuous integration for the ST sample API (LO5.2-5.4).
+#
+# Every push / pull request:  static checks -> unit+component (coverage gate)
+#                                           -> integration on real MongoDB
+# Push to main/master:        + system tests and a load test against a running server
+# Nightly (and on demand):    + mutation testing and a flakiness run
+#
+# Every job FAILS the pipeline when its gate fails. Unlike the supplied
+# .gitlab-ci.yml (defect D25), nothing here is `allow_failure` / `continue-on-error`.
+name: CI
+
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "17 2 * * *"      # nightly, 02:17 UTC
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NODE_VERSION: "22"
+
+jobs:
+  static:
+    name: Static checks (ESLint, npm audit)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - name: ESLint (fails on errors, e.g. no-undef / no-dupe-keys)
+        run: npm run lint
+      - name: npm audit, production deps (fails on high/critical)
+        run: npm run audit:ci
+
+  unit:
+    name: Unit + component tests (coverage gate)
+    needs: static
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - name: Tests + coverage thresholds (statements 90 / branches 85)
+        run: npm run test:coverage -- --ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: coverage-unit, path: coverage/unit }
+
+  integration:
+    name: Integration tests on MongoDB 7 (combined coverage)
+    needs: static
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DB_URI: mongodb://localhost:27017/st-integration
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - name: Unit + component + integration with combined coverage
+        run: npm run test:coverage:all -- --ci
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: coverage-all, path: coverage/all }
+
+  system-and-performance:
+    name: System tests + load test (PR1-PR3) against a running server
+    needs: [unit, integration]
+    if: github.event_name != 'pull_request' && (github.ref_name == 'main' || github.ref_name == 'master' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7
+        ports: ["27017:27017"]
+        options: >-
+          --health-cmd "mongosh --quiet --eval 'db.runCommand({ping:1})'"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - name: Write CI .env (secret from the repo's Actions secrets, not the committed one - see D24)
+        run: |
+          cat > .env <<ENVEOF
+          NOTE="Config for GitHub Actions."
+          BASE_URL="http://localhost"
+          PORT=3000
+          URL_POSTFIX=""
+          API_SECRET="${{ secrets.API_SECRET || 'ci-only-not-a-real-secret' }}"
+          TEST_FLAG=true
+          DB_ENDPOINT="mongodb://localhost:27017/sampledb"
+          ENVEOF
+      - name: Start the server
+        run: |
+          LOG_LEVEL=warn LOG_FILE=server.log node server.js > server.out 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://localhost:3000/ && exit 0; sleep 1; done
+          cat server.out; exit 1
+      - name: Supplied system tests
+        run: npm run test:system
+      - name: Load test (Artillery, 10 users/s for 60 s)
+        run: npx -y artillery@2 run __tests__/performance/performance-test.yml --output performance.json
+      - name: Gate on PR1-PR3 (fails on any target miss, 5xx or failed user)
+        run: node scripts/check-performance.js performance.json
+      - name: Statistics (CIs, rule-of-three bounds)
+        if: always()
+        run: node scripts/perf-stats.js performance.json || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: performance, path: "performance.json\nserver.log\nserver.out" }
+
+  mutation:
+    name: Mutation testing (nightly, break < 80 %)
+    needs: unit
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - run: npm run test:mutation
+      - name: Classify surviving mutants
+        if: always()
+        run: node scripts/classify-mutants.js reports/mutation/mutation.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: mutation-report, path: reports/mutation }
+
+  flakiness:
+    name: Flakiness (nightly, 60 repeated runs)
+    needs: unit
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "${{ env.NODE_VERSION }}", cache: npm }
+      - run: npm ci
+      - name: Run the unit + component suite 60 times; any failure fails the job
+        run: |
+          for i in $(seq 1 60); do npx jest -c jest.unit.config.js --ci --silent || { echo "flaky failure on run $i"; exit 1; }; done
+          node scripts/test-statistics.js 60

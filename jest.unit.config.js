@@ -17,5 +17,9 @@ module.exports = {
     "instrumentation/**/*.js"
   ],
   coverageReporters: ["text", "text-summary", "html", "json-summary"],
+  // CI quality gate (targets and reasons in docs/test-evaluation.md section 2).
+  coverageThreshold: {
+    global: { statements: 90, branches: 85, functions: 90, lines: 90 }
+  },
   coverageDirectory: "coverage/unit"
 };
