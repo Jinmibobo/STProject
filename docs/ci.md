@@ -89,7 +89,7 @@ operator support, so component-level fuzzing now follows the D15 + D5 path.
 3. In this folder (it is already a git repository with `main` and the three
    demo branches):
    ```bash
-   git remote add origin https://github.com/<you>/<repo>.git
+   git remote add origin https://github.com/Jinmibobo/STProject.git
    git push -u origin main
    git push origin demo/1-regression demo/3-lint
    git push origin demo/2-fix-D20~1:refs/heads/demo/2-fix-D20   # 1st commit: expect red

@@ -1,5 +1,5 @@
-From 388025ffbab340cd1949fe9ee76a2ca68689817c Mon Sep 17 00:00:00 2001
-From: demo <demo@ci>
+From 2220ff926af4432114b1d6f193793ab122d17d0b Mon Sep 17 00:00:00 2001
+From: Jinmibobo <osibofolajinmi@gmail.com>
 Date: Sun, 22 Nov 2026 00:22:30 +0000
 Subject: [PATCH] Demo 1: accidentally weaken the admin check on GET /users
 

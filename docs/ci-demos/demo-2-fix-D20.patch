@@ -1,5 +1,5 @@
-From 884cdab22fd966223d21a522c2cb6742d2046ac6 Mon Sep 17 00:00:00 2001
-From: demo <demo@ci>
+From f0ffa923045491e70059deae0c613f6b6c0e0256 Mon Sep 17 00:00:00 2001
+From: Jinmibobo <osibofolajinmi@gmail.com>
 Date: Sun, 22 Nov 2026 00:22:42 +0000
 Subject: [PATCH 1/2] Demo 2a: fix D20 (login DB-error branch referenced
  undefined 'err')
@@ -28,8 +28,8 @@ index 1861607..3a4d330 100644
 2.43.0
 
 
-From 106e37992de770a63ebf3486e223e81a67eae5ed Mon Sep 17 00:00:00 2001
-From: demo <demo@ci>
+From a05d6e7a798f283c1a01f74af0bcbec33f55f935 Mon Sep 17 00:00:00 2001
+From: Jinmibobo <osibofolajinmi@gmail.com>
 Date: Sun, 22 Nov 2026 00:22:52 +0000
 Subject: [PATCH 2/2] Demo 2b: D20 fixed, so turn its it.failing marker into a
  normal regression test
