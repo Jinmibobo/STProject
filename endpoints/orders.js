@@ -22,7 +22,7 @@ module.exports = (app) => {
         });
       }
       const {userID} = req.params;
-      const allOrders = await Order.find({user: userID});
+      const allOrders = await Order.find({user: userId});
 
       return res.status(200).json(allOrders);
     } catch(error) {
