@@ -55,6 +55,7 @@ module.exports = (app) => {
       User.findOne({ email: req.body.email }).exec((error, user) => {
         if (error) {
           res.status(500).send({
+            // eslint-disable-next-line no-undef -- known defect D20 (docs/defects.md): should be `error`
             message: err
           });
           return;

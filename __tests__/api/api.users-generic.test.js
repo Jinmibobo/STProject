@@ -212,13 +212,14 @@ describe("Generic User Tests", () => {
       "address": "Somewhere 10"
     });
 
-    userToDeleteNow = await axios.post(prepare("/login/"), {
+    // LO5 review fix: these two were implicit globals (ESLint no-undef), D24.
+    const userToDeleteNow = await axios.post(prepare("/login/"), {
       email: "testtodeletenow@test.com",
       password: "12345"
     });
 
     const {accessToken} = userToDeleteNow.data
-    userToDeletegenericConfig = {
+    const userToDeletegenericConfig = {
       headers: { Authorization: `Bearer ${accessToken}` }
     }
 

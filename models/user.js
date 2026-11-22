@@ -13,6 +13,7 @@ const UserSchema = new mongoose.Schema({
     unique: [true, "email already exists in database!"],
     lowercase: true,
     trim: true,
+    // eslint-disable-next-line no-dupe-keys -- known defect D21 (docs/defects.md): overrides `required` above
     required: [true, "email not provided"],
     validate: {
       validator: function (v) {

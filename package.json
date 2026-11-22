@@ -20,7 +20,9 @@
     "test:mutation": "stryker run",
     "performance:stress": "npx -y artillery@2 run __tests__/performance/stress-test.yml --output stress.json && node db-cleanup.js",
     "performance:check": "node scripts/check-performance.js performance.json",
-    "test:coverage:all": "jest -c jest.all.config.js --runInBand --coverage"
+    "test:coverage:all": "jest -c jest.all.config.js --runInBand --coverage",
+    "lint": "eslint .",
+    "audit:ci": "npm audit --omit=dev --audit-level=high"
   },
   "keywords": [
     "software",
@@ -49,9 +51,12 @@
     "mongoose": "^6.10.0"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/jest-runner": "^10.1.1",
+    "eslint": "^9.39.5",
     "fast-check": "^4.10.3",
+    "globals": "^17.14.0",
     "mongodb-memory-server": "^9.5.0",
     "supertest": "^7.3.2"
   }
