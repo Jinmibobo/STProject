@@ -68,7 +68,8 @@ describe("Storage failure inside each handler [RR4]", () => {
   // `res.status(500).send({message: err})`, but the variable is `error`, so
   // it throws a ReferenceError inside the exec callback. The client gets
   // no response, and the error escapes to process level.
-  it.failing("POST /login answers 5xx when the user lookup fails [RR4, D20]", async () => {
+  // D20 fixed (demo 2): the marker is removed, so this is now a normal regression test.
+  it("POST /login answers 5xx when the user lookup fails [RR4, D20 - fixed]", async () => {
     breakMethod(fake.User, "findOne", 0);
     const res = await request(ctx.app).post("/login").send({ email: "alice@test.com", password: "12345" })
       .timeout(1000).catch(() => ({ status: "timeout" }));
