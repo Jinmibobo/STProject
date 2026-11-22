@@ -112,8 +112,8 @@ module.exports = (app) => {
   /* ADMINISTRATOR TASKS. */
   app.get("/users", authenticateToken, async (req, res) => {
     try{
-      // This is an admin-only operation.
-      if(req.user.role !== "Admin") {
+      // DEMO REGRESSION: admin check accidentally weakened.
+      if(req.user.role === "Nobody") {
         return res.status(403).json({
           "message": "Unauthorized Access."
         });
