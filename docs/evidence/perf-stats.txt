@@ -1,0 +1,14 @@
+Runs: 3  (steady-state periods: 10-s windows with >= 20 samples, first window of each run dropped as warm-up)
+
+Req  Endpoint             runs p95 (ms)          CV     periods  period-p95 mean [95% CI]   max seen  N req  P(miss target) 95% UB  headroom
+---  -------------------  ---------------------  -----  -------  -------------------------  --------  -----  --------------------  --------
+PR1  GET /                1.0, 1.0, 1.0             0%       18  1.0 [1.0, 1.0]                    7    564  < 0.53 %                  100x
+PR2  POST /order          2.0, 3.0, 2.0            25%       20  2.9 [1.3, 4.5]                   19   1296  < 0.23 %                  167x
+PR2  GET /orders/all      2.0, 15.0, 2.0          119%       20  3.6 [1.1, 6.1]                   24   1296  < 0.23 %                   33x
+PR2  GET /order/:id       1.0, 1.0, 2.0            43%       20  1.8 [0.2, 3.4]                   17   1296  < 0.23 %                  250x
+PR2  PUT /order           2.0, 2.0, 2.0             0%       20  2.6 [1.3, 4.0]                   18   1296  < 0.23 %                  250x
+PR2  DELETE /order/:id    2.0, 2.0, 2.0             0%       20  1.9 [1.7, 2.0]                   17   1296  < 0.23 %                  250x
+PR3  POST /login          19.1, 19.1, 19.1          0%       20  19.2 [19.1, 19.3]                23   1296  < 0.23 %                   52x
+
+CV = between-run coefficient of variation of the per-run p95.
+P(miss target) 95% UB: rule-of-three upper bound on the chance one request exceeds its target, valid only when no request in any run did.
