@@ -1,0 +1,27 @@
+From 388025ffbab340cd1949fe9ee76a2ca68689817c Mon Sep 17 00:00:00 2001
+From: demo <demo@ci>
+Date: Sun, 22 Nov 2026 00:22:30 +0000
+Subject: [PATCH] Demo 1: accidentally weaken the admin check on GET /users
+
+---
+ endpoints/users.js | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/endpoints/users.js b/endpoints/users.js
+index 1861607..d893836 100644
+--- a/endpoints/users.js
++++ b/endpoints/users.js
+@@ -112,8 +112,8 @@ module.exports = (app) => {
+   /* ADMINISTRATOR TASKS. */
+   app.get("/users", authenticateToken, async (req, res) => {
+     try{
+-      // This is an admin-only operation.
+-      if(req.user.role !== "Admin") {
++      // DEMO REGRESSION: admin check accidentally weakened.
++      if(req.user.role === "Nobody") {
+         return res.status(403).json({
+           "message": "Unauthorized Access."
+         });
+-- 
+2.43.0
+

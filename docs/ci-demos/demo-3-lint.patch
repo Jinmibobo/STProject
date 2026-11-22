@@ -1,0 +1,25 @@
+From 330a6a01ac3488ea05354e59ab765dad764cc1d8 Mon Sep 17 00:00:00 2001
+From: demo <demo@ci>
+Date: Sun, 22 Nov 2026 00:23:01 +0000
+Subject: [PATCH] Demo 3: typo userId vs userID
+
+---
+ endpoints/orders.js | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/endpoints/orders.js b/endpoints/orders.js
+index 724aef1..4838be6 100644
+--- a/endpoints/orders.js
++++ b/endpoints/orders.js
+@@ -22,7 +22,7 @@ module.exports = (app) => {
+         });
+       }
+       const {userID} = req.params;
+-      const allOrders = await Order.find({user: userID});
++      const allOrders = await Order.find({user: userId});
+ 
+       return res.status(200).json(allOrders);
+     } catch(error) {
+-- 
+2.43.0
+

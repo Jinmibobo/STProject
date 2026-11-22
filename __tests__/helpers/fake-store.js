@@ -22,8 +22,10 @@
 //     records it in `escapedErrors` instead of crashing the test runner;
 //     likewise a rejection nobody handles goes to `unhandledRejections`.
 //   * an array filter value is treated as {$in: array}, as Mongoose casts it;
-// Known gaps (covered by the integration suite instead): query operators
-// ($ne, $gt, ...), regex filters, real index behaviour, concurrency.
+//   * common query operators ($ne, $gt, $in, $exists, $regex, ...) are
+//     evaluated; unsupported or malformed ones raise a server-style error;
+// Known gaps (covered by the integration suite instead): $where/$expr and
+// other operators, real index behaviour, concurrency.
 const mongoose = require("mongoose");
 const { User } = require("../../models/user");
 const { Order } = require("../../models/order");
@@ -52,7 +54,19 @@ const normaliseFilter = (Model, filter = {}) => {
     // fuzzer's {email: []} counterexample did NOT reproduce on real MongoDB.)
     if (Array.isArray(value)) { out[key] = { $in: value }; return; }
     if (value !== null && typeof value === "object" && !(value instanceof mongoose.Types.ObjectId)) {
-      throw new Error(`fake-store: query operators are not supported (${key})`);
+      // Query operators: the common comparison operators are evaluated like
+      // MongoDB does (added in LO5 so fuzzing sees D15-style behaviour);
+      // anything else (e.g. $where with a non-function) is rejected the way
+      // a real server rejects a malformed query, with an error.
+      const ops = Object.keys(value);
+      const bad = ops.find((o) => !SUPPORTED_OPS.includes(o));
+      if (ops.length === 0 || bad) {
+        const e = new Error(`fake-store: unsupported or malformed query operator ${bad || "{}"} on ${key}`);
+        e.name = "MongoServerError";
+        throw e;
+      }
+      out[key] = value;
+      return;
     }
     if (isObjectIdPath(Model, key) && value !== undefined && value !== null) {
       if (!mongoose.isValidObjectId(value)) throw castError(value, key);
@@ -62,11 +76,37 @@ const normaliseFilter = (Model, filter = {}) => {
   return out;
 };
 
+const SUPPORTED_OPS = ["$eq", "$ne", "$gt", "$gte", "$lt", "$lte", "$in", "$nin", "$exists", "$regex"];
+
+const evalOp = (op, arg, actual) => {
+  const s = actual === undefined || actual === null ? actual : String(actual);
+  switch (op) {
+    case "$eq": return s === (arg === null ? null : String(arg));
+    case "$ne": return s !== (arg === null ? null : String(arg));
+    case "$gt": return s !== undefined && s !== null && s > String(arg);
+    case "$gte": return s !== undefined && s !== null && s >= String(arg);
+    case "$lt": return s !== undefined && s !== null && s < String(arg);
+    case "$lte": return s !== undefined && s !== null && s <= String(arg);
+    case "$in": return Array.isArray(arg) && arg.some((v) => String(v) === s);
+    case "$nin": return Array.isArray(arg) && !arg.some((v) => String(v) === s);
+    case "$exists": return (actual !== undefined) === Boolean(arg);
+    case "$regex": {
+      let re;
+      try { re = new RegExp(arg); } catch (e) { const err = new Error("fake-store: invalid $regex"); err.name = "MongoServerError"; throw err; }
+      return s !== undefined && s !== null && re.test(s);
+    }
+    default: return false;
+  }
+};
+
 const matches = (doc, filter) =>
   Object.keys(filter).every((k) => {
     const actual = doc.get(k);
     const expected = filter[k];
-    if (expected && Array.isArray(expected.$in)) return expected.$in.some((v) => String(v) === String(actual));
+    if (expected && typeof expected === "object" && !(expected instanceof mongoose.Types.ObjectId)
+        && Object.keys(expected).every((o) => o.startsWith("$"))) {
+      return Object.entries(expected).every(([op, arg]) => evalOp(op, arg, actual));
+    }
     if (actual === undefined || actual === null) return expected === actual;
     return String(actual) === String(expected);
   });

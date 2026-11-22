@@ -1,0 +1,57 @@
+From 884cdab22fd966223d21a522c2cb6742d2046ac6 Mon Sep 17 00:00:00 2001
+From: demo <demo@ci>
+Date: Sun, 22 Nov 2026 00:22:42 +0000
+Subject: [PATCH 1/2] Demo 2a: fix D20 (login DB-error branch referenced
+ undefined 'err')
+
+---
+ endpoints/users.js | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/endpoints/users.js b/endpoints/users.js
+index 1861607..3a4d330 100644
+--- a/endpoints/users.js
++++ b/endpoints/users.js
+@@ -54,9 +54,9 @@ module.exports = (app) => {
+     try{
+       User.findOne({ email: req.body.email }).exec((error, user) => {
+         if (error) {
++          console.log(error);
+           res.status(500).send({
+-            // eslint-disable-next-line no-undef -- known defect D20 (docs/defects.md): should be `error`
+-            message: err
++            message: "Internal Server Error."
+           });
+           return;
+         }
+-- 
+2.43.0
+
+
+From 106e37992de770a63ebf3486e223e81a67eae5ed Mon Sep 17 00:00:00 2001
+From: demo <demo@ci>
+Date: Sun, 22 Nov 2026 00:22:52 +0000
+Subject: [PATCH 2/2] Demo 2b: D20 fixed, so turn its it.failing marker into a
+ normal regression test
+
+---
+ __tests__/component/fault-injection.component.test.js | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/__tests__/component/fault-injection.component.test.js b/__tests__/component/fault-injection.component.test.js
+index 65e859c..55c8b28 100644
+--- a/__tests__/component/fault-injection.component.test.js
++++ b/__tests__/component/fault-injection.component.test.js
+@@ -68,7 +68,8 @@ describe("Storage failure inside each handler [RR4]", () => {
+   // `res.status(500).send({message: err})`, but the variable is `error`, so
+   // it throws a ReferenceError inside the exec callback. The client gets
+   // no response, and the error escapes to process level.
+-  it.failing("POST /login answers 5xx when the user lookup fails [RR4, D20]", async () => {
++  // D20 fixed (demo 2): the marker is removed, so this is now a normal regression test.
++  it("POST /login answers 5xx when the user lookup fails [RR4, D20 - fixed]", async () => {
+     breakMethod(fake.User, "findOne", 0);
+     const res = await request(ctx.app).post("/login").send({ email: "alice@test.com", password: "12345" })
+       .timeout(1000).catch(() => ({ status: "timeout" }));
+-- 
+2.43.0
+
