@@ -78,7 +78,11 @@ const TABLE = [
 ];
 
 describe("Access-control decision table", () => {
-  it.each(TABLE)("[%s] %s %# as %s -> %i", async (_req, method, path, body, actor, expected) => {
+  // Readable names in reports, e.g. "[FR7/SR4] GET /users as owner -> 403".
+  const NAMED = TABLE.map((r) => [
+    `[${r[0]}] ${r[1].toUpperCase()} ${r[2].toString().replace(/^\(\) => /, "").replace(/[`"]/g, "")} as ${r[4]} -> ${r[5]}`, ...r
+  ]);
+  it.each(NAMED)("%s", async (_name, _req, method, path, body, actor, expected) => {
     let r = request(ctx.app)[method](path()).set(actorHeaders(actor));
     if (body) r = r.send(body());
     const res = await r;
