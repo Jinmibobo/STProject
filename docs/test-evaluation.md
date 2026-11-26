@@ -57,12 +57,12 @@ defect in the instrumentation I added, not in the original product.
 | Partitions / rules / transitions / handlers | 100 % | 22/22, 40/40, 7/7, 13/13 | ✓ | |
 | H-priority / all requirements tested | 100 % / ≥ 95 % | 100 % / 97 % (34/35) | ✓ | QR2 is met by design, not by a test |
 | Fuzzing | ≥ 150 per endpoint, 0 violations | 150 per endpoint, 0 (login P1 excluded for D5) → **< 2.0 % per endpoint, < 0.2 % overall** | ✓ | The bound only holds for the generator's input distribution |
-| Flakiness | < 5 % | 20/20 green → **< 15 %** | ✗ | Too few repetitions to show the target, not evidence of flakiness |
+| Flakiness | < 5 % | 20/20 green locally → < 15 %; **60/60 green in CI #6 → < 5 %** | ✓ (after LO5) | The nightly CI job provided the repetitions the local run lacked |
 | PR1–PR3 | p95 < target in every run | All pass in 3/3 runs, by at least 33× (worst: GET /orders/all 15 ms vs 500 ms) | ✓ | No single request in any run exceeded its target (slowest order request 24 ms), so by the rule of three P(one request misses its target) < **0.23 %** per order endpoint and login, and < 0.53 % for GET / (`evidence/perf-stats.txt`) |
 | Between-run spread of p95 | CV ≤ 25 % or range ≤ 2 ms | 4 endpoints CV 0 %; POST /order 2–3 ms and GET /order/:id 1–2 ms (within resolution); **GET /orders/all 2–15 ms, CV ≈ 119 %** | ✗ (1 of 7) | At the 95th percentile, whether that endpoint's requests waited behind a 13–14 ms bcrypt call is close to a coin toss (D22) |
 | Capacity | ≥ 20 users/s | p95 45 ms and 0 failures at ≈ 31 users/s; the knee is at 31–39 users/s | ✓ | 1.5–2× above this target, but only 3–4× above the PR load, because synchronous bcrypt sets the ceiling. **The bottleneck model is confirmed**: on the test Mac bcrypt takes 13.42 ms [13.36, 13.47] per call, which predicts a ceiling of **37.3 users/s [37.1, 37.4]**, inside the observed knee of 31–39 (`evidence/bcrypt-bench-mac.txt`) |
 | Undetected functional defects (Chapman) | upper bound ≤ 5 | **≈ 12, 95 % interval 0–31** | ✗ | The two technique families overlap on only 2 of 17 defects. Because they target different *kinds* of fault, the independence assumption fails, which biases the estimate upwards. It is therefore a pessimistic bound: the true number is probably lower, but the data can't show it is below 5 |
-| Integration in CI | yes | no | ✗ | LO5 |
+| Integration in CI | yes | yes: runs on every push (CI #1–#6) | ✓ (after LO5) | |
 
 **Summary.** Every *coverage-style* target was met: once a technique's input
 set is finite, it was covered completely. The targets that were missed are

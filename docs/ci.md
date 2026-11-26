@@ -98,3 +98,5 @@ operator support, so component-level fuzzing now follows the D15 + D5 path.
    ```
 4. **Actions → CI → Run workflow** on `main`, to run the nightly jobs once on demand.
 5. Record the run links (or screenshots) in `docs/evidence/ci-runs.md`.
+
+**Result (22 Nov 2026):** every run behaved as expected (`docs/evidence/ci-runs.md`). CI #1 and #6 on `main` were green, including the load test, a mutation score ≥ 80 % and 60/60 flakiness runs. Demos 1, 2a and 3 failed at the intended gate, and demo 2b was green.
