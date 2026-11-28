@@ -33,7 +33,7 @@ the tests found. New requirements enter as failing tests first.
 | Performance | `npm run performance` then `npm run performance:check` | running server + MongoDB | Artillery profile (fixed in LO3, D19) | 70 s |
 
 The latest unit + component run with coverage is in
-`docs/evidence/unit-component-run.txt`: **215 tests, all passing; 26 of them
+`docs/evidence/unit-component-run.txt`: **215 tests, all passing; 25 of them
 are known-defect tests**; product-code statements 92.9 %, branches 91.1 %.
 LO3 results are in `docs/test-results.md`.
 

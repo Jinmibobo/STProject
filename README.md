@@ -17,6 +17,8 @@ In addition, for performance testing and metrics reporting, we utilize [`Artille
 
 Repository: https://github.com/Jinmibobo/STProject
 
+**Start here:** [`docs/learning-outcomes/`](docs/learning-outcomes/README.md) has one detailed page per learning outcome (LO1–LO5), each walking through its four grading elements with links to the evidence.
+
 Evidence for the learning outcomes lives in `docs/`:
 
 | Document | Learning outcome |

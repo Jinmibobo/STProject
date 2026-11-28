@@ -51,7 +51,7 @@ flowchart LR
 | Static review | none | ESLint + `npm audit` on every push |
 | Functional tests | system tests in a job that couldn't fail | 215 in-process + 9 integration tests on every push, as gates |
 | Coverage | none | Measured and **enforced** (thresholds in `jest.unit.config.js`) |
-| Known-defect tracking | none | 26 `it.failing` tests + 2 annotated lint suppressions, re-checked on every run |
+| Known-defect tracking | none | 29 `it.failing` tests (25 unit/component + 4 integration) + 2 annotated lint suppressions, re-checked on every run |
 | Performance | manual Artillery run against wrong URLs (D19) | Fixed profile run and judged automatically against PR1–PR3, with statistics |
 | Mutation testing / flakiness | none | Nightly, with thresholds |
 
