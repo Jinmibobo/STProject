@@ -18,7 +18,7 @@
 
 ### The starting point
 The supplied project only has a README describing roles and box types. There
-is no requirements document. So I **derived** the requirements myself, and I
+is no requirements document. So I **made** the requirements myself, and I
 recorded where each one came from, so that a reader can tell which
 requirements are stated and which are my assumptions:
 
@@ -141,7 +141,3 @@ and later confirmed by them:
 | Performance targets are assumptions (A3) | A "pass" may not mean much | LO3/LO4 showed the targets sit at about ¼ of measured capacity |
 | My own derived requirements may be wrong | A1 may not be a bug at all | Recorded as an open question, not a defect |
 
-**How this meets the criterion:** the scheme says *"understanding the
-limitations of your approach is as important as having a perfect match."*
-Each limitation is named, its consequence explained, and (where possible)
-followed up with evidence.
