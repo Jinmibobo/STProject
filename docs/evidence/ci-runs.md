@@ -12,6 +12,17 @@ Screenshots of the run list and of the Demo 2a job graph were taken on 22 Nov 20
 | CI #5 | `demo/2-fix-D20`, 2nd commit | 920af5f | ✅ | ✅ success | 1 m 18 s | With the marker removed, the fix is accepted |
 | CI #6 | `main`, manual "Run workflow" | a05da50 | ✅ including nightly jobs | ✅ success | 17 m 12 s | Mutation testing passed its 80 % break threshold, and 60/60 repeated unit + component runs were green → P(flaky failure per run) < 5 % (rule of three) |
 
+### After the demonstration: the nightly runs
+
+| Run | Trigger | Result | What it shows |
+|---|---|---|---|
+| CI #7–#16 | nightly, 23–30 Nov, plus pushes | ✅ all | Gates stay green over time; each nightly run repeats the suite 60 times |
+| **CI #17** | nightly, 1 Dec | ❌ **static** (25 s) | **The pipeline caught a newly published vulnerability with no code change.** A *critical* advisory for `cross-spawn` (command injection on Windows) was published, and `npm audit --audit-level=high` failed the build. It reached the production dependency tree through `jest`, which is wrongly listed as a production dependency (defect D26). Fixed by a non-breaking lockfile update (`cross-spawn` 7.0.6 → 7.1.2, `babel-plugin-istanbul` 8.0.0 → 8.0.2); lint, audit, 215/215 tests and the coverage gate all pass again |
+
+This is the strongest evidence that the supply-chain gate is worth having:
+functional tests can't detect a vulnerability published after the code was
+written, but a scheduled audit can.
+
 **Observation.** The cancelled first Demo 2a run shows the `concurrency:
 cancel-in-progress` setting working as designed: in day-to-day work only the
 newest commit on a branch matters. For a demonstration, though, commits have
