@@ -17,12 +17,21 @@ In addition, for performance testing and metrics reporting, we utilize [`Artille
 
 Repository: https://github.com/Jinmibobo/STProject
 
-**Start here:** [`docs/learning-outcomes/`](docs/learning-outcomes/README.md) has one detailed page per learning outcome (LO1–LO5), each walking through its four grading elements with links to the evidence.
+**Start here:** one detailed page per learning outcome, each walking through its four grading elements (x.1–x.4) with links to the evidence ([index](docs/learning-outcomes/README.md)):
 
-Evidence for the learning outcomes lives in `docs/`:
+| LO | Detailed page |
+|---|---|
+| LO1: Analyse requirements to determine testing strategies | [`docs/learning-outcomes/LO1.md`](docs/learning-outcomes/LO1.md) |
+| LO2: Test plans with instrumented code | [`docs/learning-outcomes/LO2.md`](docs/learning-outcomes/LO2.md) |
+| LO3: Testing techniques, coverage and yield | [`docs/learning-outcomes/LO3.md`](docs/learning-outcomes/LO3.md) |
+| LO4: Limitations of the testing process, with statistics | [`docs/learning-outcomes/LO4.md`](docs/learning-outcomes/LO4.md) |
+| LO5: Reviews, inspections and automated testing (CI) | [`docs/learning-outcomes/LO5.md`](docs/learning-outcomes/LO5.md) |
+
+The detailed pages draw on these supporting documents in `docs/`:
 
 | Document | Learning outcome |
 |---|---|
+| [`docs/learning-outcomes/`](docs/learning-outcomes/README.md): one guided page per learning outcome (above) | LO1–LO5 |
 | [`docs/requirements.md`](docs/requirements.md): 35 requirements by type, level and priority, plus open questions | LO1.1, LO1.2 |
 | [`docs/test-strategy.md`](docs/test-strategy.md): technique per requirement, and an assessment of the approach | LO1.3, LO1.4 |
 | [`docs/test-plan.md`](docs/test-plan.md): TDD iteration log, traceability matrix and plan evaluation | LO2.1, LO2.2 |
@@ -32,7 +41,7 @@ Evidence for the learning outcomes lives in `docs/`:
 | [`docs/code-review.md`](docs/code-review.md): review criteria, 20 findings, review vs testing | LO5.1 |
 | [`docs/ci.md`](docs/ci.md): pipeline design, gates, automation, demo branches | LO5.2–5.4 |
 | [`docs/defects.md`](docs/defects.md): defects found, each linked to a test | LO2–LO5 |
-| `docs/evidence/`: raw test runs, coverage, TDD red/green runs, overhead benchmark | all |
+| [`docs/evidence/`](docs/evidence): raw test runs, coverage, TDD red/green runs, mutation reports, performance and stress results, statistics, CI run log | all |
 
 | Command | Runs | Needs |
 |---|---|---|
@@ -59,38 +68,65 @@ Once `MongoDB` is initiated, you can start your server by running `node server.j
 
 ## File Structure
 
+Items marked **(coursework)** were added or rewritten for the Software Testing
+coursework; everything else is the supplied sample project.
+
 ```bash
 ├── .env.local | The local configuration file
-├── .env | The configuration file used on CI.
+├── .env | The configuration file used on CI (supplied; see defect D24 in docs/defects.md)
+├── .github/workflows/ci.yml | (coursework) GitHub Actions CI pipeline
+├── .gitlab-ci.yml | (coursework) GitLab equivalent of the pipeline (original kept in docs/evidence/)
+├── app.js | (coursework) Builds the Express app; separated from server.js for in-process testing
 ├── db-cleanup.js | A script for DB cleanup
-├── docker-compose.yml | Docker services composition file, used on CI.
-├── Dockerfile | Main application Docker file, used on CI.
-├── endpoints | Application Endpoint modules.
-│   ├── auth.js
-│   ├── orders.js
-│   └── users.js
-├── jest.config.js | Tests setup.
+├── docker-compose.yml | Docker services composition file
+├── Dockerfile | Main application Docker file
+├── docs | (coursework) Portfolio evidence
+│   ├── learning-outcomes | One detailed page per learning outcome (LO1.md … LO5.md)
+│   ├── requirements.md, test-strategy.md, test-plan.md, instrumentation.md,
+│   │   test-results.md, test-evaluation.md, code-review.md, ci.md, defects.md
+│   ├── ci-demos | Patches for the three CI demonstration branches
+│   └── evidence | Raw outputs behind every figure in the docs
+├── endpoints | Application Endpoint modules (audit hooks added)
+│   ├── auth.js
+│   ├── orders.js
+│   └── users.js
+├── eslint.config.js | (coursework) Automated code review rules
+├── instrumentation | (coursework) Logger, request tracer, metrics, audit trail, runtime invariants
+├── jest.config.js | System-test setup (supplied tests)
+├── jest.unit.config.js | (coursework) Unit + component tests, with coverage gate
+├── jest.integration.config.js | (coursework) Integration tests on a real MongoDB
+├── jest.all.config.js | (coursework) All in-process levels with combined coverage
 ├── models | Mongoose DB schema definition modules
-│   ├── order.js
-│   └── user.js
-├── package.json | Package installation and app setup file.
+│   ├── order.js
+│   └── user.js
+├── package.json | Package installation and app setup file (new npm scripts added)
 ├── README.md
-├── server.js | Main server file.
-├── TestDockerfile | Test image on Docker creation file.
-└── __tests__ | Test files, structured by functionality.
-    ├── api
-    │   ├── api.users-admin.test.js
-    │   ├── api.users-generic.test.js
-    │   └── api.users-simple.test.js
+├── scripts | (coursework) Performance checker, statistics, mutant classifier, benchmarks
+├── server.js | Main server file
+├── stryker.config.json | (coursework) Mutation testing configuration
+├── TestDockerfile | Test image on Docker creation file
+├── utils | (coursework) Shared validators
+└── __tests__ | Test files, structured by level
+    ├── unit | (coursework) Validators, schemas, JWT middleware, instrumentation
+    ├── component | (coursework) Whole app on a fake database: access control, users, orders,
+    │             | robustness, fault injection, fuzzing, event loop, instrumentation
+    ├── integration | (coursework) App against a real MongoDB
+    ├── helpers | (coursework) Fake data store and test app setup
+    ├── api | Supplied system tests
+    │   ├── api.users-admin.test.js
+    │   ├── api.users-generic.test.js
+    │   └── api.users-simple.test.js
     ├── app
-    │   ├── app.performance.test.js
-    │   └── app.unit.test.js
+    │   ├── app.performance.test.js
+    │   └── app.unit.test.js
     ├── db
-    │   └── db.test.js
-    ├── performance | Tests used for performance runs.
-    │   ├── performance-helper.js
-    │   └── performance-test.yml
-    └── setup | Tests Setup/Teardown helper files.
+    │   └── db.test.js
+    ├── performance | Load test (fixed, defect D19) and stress test
+    │   ├── performance-helper.js
+    │   ├── performance-test.yml
+    │   └── stress-test.yml
+    └── setup | Tests Setup/Teardown helper files
+        ├── quiet-console.js | (coursework)
         ├── setup.js
         ├── teardown.js
         └── test-helper.js
@@ -111,8 +147,9 @@ You can then setup options such as port in the respective configuration file.
 Keep in mind that you will need to use the *local* configuration, therefore it is recommended
 thet you rename `.env.local` file to `.env` (discarding or renaming the existing `.env` file which relates to CI), configure your system so that it utilizes `.env.local` before you start the server locally or ignore local changes on `.env`file and rename the `.env.local`.
 
-To execute Unit/Integration tests, run `npm test`.
+To execute the supplied system tests, run `npm test` (needs the server running).
 Tests will then be executed and results will be displayed on console.
+For the coursework test suites (unit, component, integration, mutation, performance checks), see the command table in the *Testing Portfolio* section above.
 
 To execute Performance tests, run `npm run performance`.
 Performance stress tests will then run and results will be displayed on console, but also be exported in `JSON` format in `performance.json` file on the base project folder.
